@@ -1,9 +1,28 @@
 import CustomTable, { ColumnDef } from '../../custom/CustomTable'
 import { RaisedTicketsTableProps } from '../../../types/raisedTicket' // adjust path as needed
+import { EmptyState } from '../../ui/EmptyState'
+
+// ── Status badge ───────────────────────────────────────────────────────────
+const getStatusBadge = (status: string) => {
+  switch (status) {
+    case 'IN_PROGRESS': return 'bg-yellow-100 text-yellow-700'
+    case 'COMPLETED':   return 'text-green-600 bg-green-50'
+    default:            return 'bg-gray-100 text-gray-700'
+  }
+}
+
+const formatStatus = (status: string) => {
+  switch (status) {
+    case 'IN_PROGRESS': return 'In Progress'
+    case 'COMPLETED':   return 'Completed'
+    default:            return status
+  }
+}
+
 
 const columns: ColumnDef[] = [
-  { key: 'sno',               header: 'S.No',              type: 'text' },
-  { key: 'ticket_no',         header: 'Raised ID',         type: 'text' },
+  { key: 'sno', header: 'S.No', type: 'text' },
+  { key: 'ticket_no', header: 'Raised ID', type: 'text' },
   {
     key: 'raised_by_name',
     header: 'Raised By',
@@ -15,10 +34,20 @@ const columns: ColumnDef[] = [
       </>
     ),
   },
-  { key: 'machine_code',      header: 'M/C ID',            type: 'text' },
-  { key: 'machine_name',      header: 'M/C Name',          type: 'text' },
-  { key: 'location',          header: 'Location',          type: 'text' },
-  { key: 'batch_id',           header: 'Batch',             type: 'text' },
+  { key: 'machine_code', header: 'M/C ID', type: 'text' },
+  { key: 'machine_name', header: 'M/C Name', type: 'text' },
+  { key: 'location', header: 'Location', type: 'text' },
+  { key: 'batch_id', header: 'Batch', type: 'text' },
+  {
+    key: 'status',
+    header: 'Status',
+    type: 'text',
+    render: (value) => (
+      <span className={`px-3 py-1 rounded-full text-xs ${getStatusBadge(value)}`}>
+        {formatStatus(value)}
+      </span>
+    ),
+  },
   {
     key: 'ticket_raised_time',
     header: 'Raised Date & Time',
@@ -28,16 +57,11 @@ const columns: ColumnDef[] = [
 ]
 
 export function RaisedTicketsTable({ tickets }: RaisedTicketsTableProps) {
+  if (tickets.length === 0) {
+    return <EmptyState message="No tickets available." />
+  }
+
   const data = tickets.map((ticket, index) => ({ ...ticket, sno: index + 1 }))
 
-  return (
-    <>
-      <CustomTable data={data} columns={columns} />
-      {tickets.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
-          No raised tickets found.
-        </div>
-      )}
-    </>
-  )
+  return <CustomTable data={data} columns={columns} />
 }

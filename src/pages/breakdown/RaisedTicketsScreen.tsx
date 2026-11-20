@@ -75,7 +75,7 @@ export default function RaisedTicketsScreen() {
       </div>
 
       {/* Table */}
-      <RaisedTicketsTable tickets={tickets} />
+      {!loading && <RaisedTicketsTable tickets={tickets} />}
     </div>
   )
 }

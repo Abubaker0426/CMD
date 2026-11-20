@@ -72,7 +72,7 @@ export default function CompletedTicketsScreen() {
       </div>
 
       {/* Table */}
-      <CompletedTicketsTable tickets={tickets} />
+      {!loading && <CompletedTicketsTable tickets={tickets} />}
     </div>
   )
 }

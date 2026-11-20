@@ -8,6 +8,7 @@ import { MasterTable } from '../../components/common/masterCreation/MasterTable'
 import { useMasterData } from './hooks/useMasterData'
 import { masterConfigs, MasterType } from '../../config/masterTypes'
 import { ProgressBar } from '../../components/ui/ProgressBar'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { masterSubTab: MasterType, masterSearchQuery: string, onSearchChange: (query: string) => void }) {
   const config = masterConfigs[masterSubTab]
@@ -74,6 +75,18 @@ function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { ma
         onFieldChange={updateRow}
         actions={config.actions}
       />
+      {!loading && filteredData.length === 0 && (
+        <EmptyState
+          message={
+            data.length === 0
+              ? 'No master data.'
+              : 'No results found.'
+          }
+          description={
+            data.length > 0 ? 'Try adjusting your search term.' : undefined
+          }
+        />
+      )}
     </>
   )
 }

@@ -1,5 +1,6 @@
 import CustomTable, { ColumnDef } from '../../custom/CustomTable'
 import { CompletedTicketsTableProps } from '../../../types/completedTickets'
+import { EmptyState } from '../../ui/EmptyState'
 
 // ── Status badge ───────────────────────────────────────────────────────────
 const getStatusBadge = (status: string) => {
@@ -65,16 +66,11 @@ const columns: ColumnDef[] = [
 ]
 
 export function CompletedTicketsTable({ tickets }: CompletedTicketsTableProps) {
+  if (tickets.length === 0) {
+    return <EmptyState message="No tickets available." />
+  }
+
   const data = tickets.map((ticket, index) => ({ ...ticket, sno: index + 1 }))
 
-  return (
-    <>
-      <CustomTable data={data} columns={columns} />
-      {tickets.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
-          No completed tickets found.
-        </div>
-      )}
-    </>
-  )
+  return <CustomTable data={data} columns={columns} />
 }

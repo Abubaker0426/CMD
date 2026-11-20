@@ -1,3 +1,5 @@
+import { EmptyState } from '../ui/EmptyState'
+
 interface TableStateWrapperProps {
   loading?: boolean
   isEmpty: boolean
@@ -6,31 +8,16 @@ interface TableStateWrapperProps {
   children: React.ReactNode
 }
 
+// Loading feedback is handled by the ProgressBar component placed above the
+// table in each parent. TableStateWrapper only handles the empty-data state.
 export function TableStateWrapper({
   loading = false,
   isEmpty,
   emptyMessage,
-  loadingMessage = 'Loading...',
   children,
 }: TableStateWrapperProps) {
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center py-8">
-        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500" />
-
-        <span className="ml-2 text-gray-500">
-          {loadingMessage}
-        </span>
-      </div>
-    )
-  }
-
-  if (isEmpty) {
-    return (
-      <div className="text-center py-8 text-gray-500">
-        {emptyMessage}
-      </div>
-    )
+  if (!loading && isEmpty) {
+    return <EmptyState message={emptyMessage} />
   }
 
   return <>{children}</>

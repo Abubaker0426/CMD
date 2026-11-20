@@ -5,6 +5,7 @@ import CustomTable, { ColumnDef } from '../../components/custom/CustomTable';
 import { useWarehouse } from './hooks/useWarehouse';
 import { STDbar } from '../../components/custom/STDbar';
 import { ProgressBar } from '../../components/ui/ProgressBar';
+import { EmptyState } from '../../components/ui/EmptyState';
 export default function Inventory() {
   const [warehouseSearchTerm, setWarehouseSearchTerm] = useState('');
   const { data: warehouseData, loading, error } = useWarehouse();
@@ -114,7 +115,20 @@ export default function Inventory() {
         totalCount={filteredWarehouseData.length}
         onDownload={handleWarehousePdfDownload}
       />
-      <CustomTable data={filteredWarehouseData} columns={columns} stickyHeaderOffset={68} />
+      {filteredWarehouseData.length === 0 ? (
+        <EmptyState
+          message={
+            transformedData.length === 0
+              ? 'No warehouse data.'
+              : 'No results found.'
+          }
+          description={
+            transformedData.length > 0 ? 'Try adjusting your search term.' : undefined
+          }
+        />
+      ) : (
+        <CustomTable data={filteredWarehouseData} columns={columns} stickyHeaderOffset={68} />
+      )}
     </>
   );
 }

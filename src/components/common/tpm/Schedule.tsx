@@ -7,6 +7,7 @@ import { STDbar } from '../../custom/STDbar'
 import { downloadTablePDF } from '../../../utils/downloadTablePDF'
 import {ScheduleProps} from '../../../types/scheduleTypes'
 import { ProgressBar } from '../../ui/ProgressBar'
+import { EmptyState } from '../../ui/EmptyState'
 
 const Schedule = ({ type, machines, loading = false, locations = [], batches = [], }: ScheduleProps) => {
     const [viewLocation, setViewLocation] = useState('All Locations')
@@ -93,7 +94,21 @@ const Schedule = ({ type, machines, loading = false, locations = [], batches = [
             />
             <ProgressBar loading={loading} />
             {/* 🔹 TABLE */}
-            {!loading && (
+            {!loading && filteredMachines.length === 0 && (
+                <EmptyState
+                    message={
+                        machines.length === 0
+                            ? 'No TPM records.'
+                            : 'No results found.'
+                    }
+                    description={
+                        machines.length > 0
+                            ? 'Try adjusting your search or filters.'
+                            : undefined
+                    }
+                />
+            )}
+            {!loading && filteredMachines.length > 0 && (
                 <TPMMachineTable
                     machines={filteredMachines}
                     onViewDetails={(machine) => {

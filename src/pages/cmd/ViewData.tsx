@@ -9,6 +9,7 @@ import CustomTable, { ColumnDef } from '../../components/custom/CustomTable'
 import { useViewData } from './hooks/useViewData'
 import { STDbar } from '../../components/custom/STDbar'
 import { ProgressBar } from '../../components/ui/ProgressBar'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 export default function ViewTab() {
   const { data: viewMachineData, loading, error, dropdownOptions } = useViewData();
@@ -185,6 +186,20 @@ export default function ViewTab() {
         />
 
         <CustomTable data={filteredData} columns={columns} stickyHeaderOffset={68} />
+        {!loading && filteredData.length === 0 && (
+          <EmptyState
+            message={
+              viewMachineData.length === 0
+                ? 'No machines available.'
+                : 'No results found.'
+            }
+            description={
+              viewMachineData.length > 0
+                ? 'Try adjusting your search or filters.'
+                : undefined
+            }
+          />
+        )}
       </div>
     </>
   )

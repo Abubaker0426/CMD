@@ -10,6 +10,7 @@ import PrintQRModal from '../../components/custom/PrintQR'
 import { downloadTablePDF } from '../../utils/downloadTablePDF'
 import { useMachineData } from './hooks/useMachineData'
 import { ProgressBar } from '../../components/ui/ProgressBar'
+import { EmptyState } from '../../components/ui/EmptyState'
 
 export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
   const [qrModalOpen, setQrModalOpen] = useState(false)
@@ -142,8 +143,22 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
       {/* ── Loading state ─────────────────────────────────────────────────── */}
       <ProgressBar loading={loading} />
 
+      {/* ── Table / Empty state ───────────────────────────────────────────── */}
+      {!loading && filteredMachineData.length === 0 && (
+        <EmptyState
+          message={
+            machineData.length === 0
+              ? 'No machines available.'
+              : 'No results found.'
+          }
+          description={
+            machineData.length > 0 ? 'Try adjusting your search term.' : undefined
+          }
+        />
+      )}
+
       {/* ── Table ─────────────────────────────────────────────────────────── */}
-      {!loading && (
+      {!loading && filteredMachineData.length > 0 && (
         <CustomTable
           data={filteredMachineData}
           columns={columns}
