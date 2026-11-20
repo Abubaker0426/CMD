@@ -4,6 +4,34 @@ import { API_ENDPOINTS } from './endpoints';
 import type { LoginRequest, LoginResponse } from '../types/authService';
 
 // ---------------------------------------------------------------------------
+// Master Key type — one entry per master entity in masterTypes.ts
+// ---------------------------------------------------------------------------
+
+export type MasterKey =
+  | 'mc-type'
+  | 'mc-make'
+  | 'organisation'
+  | 'location'
+  | 'specialization'
+  | 'details'
+  | 'reason'
+  | 'tasks'
+  | 'users';
+
+// Each entry maps a MasterKey to the CRUD functions for that entity.
+// Functions that do not exist for a given entity are omitted (e.g. users has no delete).
+export interface MasterApiFns {
+  getAll: () => Promise<AxiosResponse>;
+  create: (payload: Record<string, unknown>) => Promise<AxiosResponse>;
+  update?: (id: string, payload: Record<string, unknown>) => Promise<AxiosResponse>;
+  remove?: (id: string) => Promise<AxiosResponse>;
+  logout?: (userId: number) => Promise<AxiosResponse>;
+}
+
+// Populated after the individual API functions are defined below.
+export const masterApiMap: Record<MasterKey, MasterApiFns> = {} as Record<MasterKey, MasterApiFns>;
+
+// ---------------------------------------------------------------------------
 // Payload types
 // ---------------------------------------------------------------------------
 
@@ -379,3 +407,71 @@ export async function getWeeklyTPMAPI(): Promise<AxiosResponse> {
 export async function getMonthlyTPMAPI(): Promise<AxiosResponse> {
   return apiClient.get(API_ENDPOINTS.TPM.MONTHLY);
 }
+
+// ---------------------------------------------------------------------------
+// masterApiMap — populated after all individual API functions are defined
+// ---------------------------------------------------------------------------
+
+masterApiMap['mc-type'] = {
+  getAll: getMachineTypesAPI,
+  create: createMachineTypeAPI,
+  update: updateMachineTypeAPI,
+  remove: deleteMachineTypeAPI,
+};
+
+masterApiMap['mc-make'] = {
+  getAll: getMachineMakesAPI,
+  create: createMachineMakeAPI,
+  update: updateMachineMakeAPI,
+  remove: deleteMachineMakeAPI,
+};
+
+masterApiMap['organisation'] = {
+  getAll: getOrganisationsAPI,
+  create: createOrganisationAPI,
+  update: updateOrganisationAPI,
+  remove: deleteOrganisationAPI,
+};
+
+masterApiMap['location'] = {
+  getAll: getLocationsAPI,
+  create: createLocationAPI,
+  update: updateLocationAPI,
+  remove: deleteLocationAPI,
+};
+
+masterApiMap['specialization'] = {
+  getAll: getSpecializationsAPI,
+  create: createSpecializationAPI,
+  update: updateSpecializationAPI,
+  remove: deleteSpecializationAPI,
+};
+
+masterApiMap['details'] = {
+  getAll: getDetailsAPI,
+  create: createDetailAPI,
+  update: updateDetailAPI,
+  remove: deleteDetailAPI,
+};
+
+masterApiMap['reason'] = {
+  getAll: getReasonsAPI,
+  create: createReasonAPI,
+  update: updateReasonAPI,
+  remove: deleteReasonAPI,
+};
+
+masterApiMap['tasks'] = {
+  getAll: getTasksAPI,
+  create: createTaskAPI,
+  update: updateTaskAPI,
+  remove: deleteTaskAPI,
+};
+
+masterApiMap['users'] = {
+  getAll: getUsersAPI,
+  create: createUserAPI,
+  update: updateUserAPI,
+  // No delete for users per existing config
+  logout: (userId: number) => logoutUserAPI(userId),
+};

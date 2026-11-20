@@ -46,6 +46,7 @@ export interface MasterConfig {
   initialData: any[]
   getNewRow: () => any
   actions?: MasterAction[]
+  transforms?: Record<string, (v: string) => string>
 }
 
 
@@ -125,6 +126,8 @@ export interface UserRow {
 // the hooks
 export interface UseMasterDataProps<T> {
   initialData: T[]
+  /** Pass a typed MasterKey to route all API calls through ApiServices. */
+  masterKey?: import('../api/ApiServices').MasterKey
   apiConfig?: ApiConfig
   // fieldMap: { frontendKey: 'backendKey' } — used for GET mapping
   fieldMap?: Record<string, string>
@@ -132,4 +135,5 @@ export interface UseMasterDataProps<T> {
   createMap?: Record<string, string>
   // updateMap: { frontendKey: 'backendKey' } — used for PUT payload (if different from fieldMap)
   updateMap?: Record<string, string>
+  transforms?: Record<string, (v: string) => string>
 }

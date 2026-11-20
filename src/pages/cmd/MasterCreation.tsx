@@ -11,7 +11,7 @@ import { masterConfigs, MasterType } from '../../config/masterTypes'
 function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { masterSubTab: MasterType, masterSearchQuery: string, onSearchChange: (query: string) => void }) {
   const config = masterConfigs[masterSubTab]
   const { data, editableId, setEditableId, addRow, updateRow, deleteRow, logoutUser, saveData } =
-    useMasterData({ initialData: config.initialData, apiConfig: config.apiConfig, fieldMap: config.fieldMap, createMap: config.createMap, updateMap: config.updateMap })
+    useMasterData({ initialData: config.initialData, masterKey: masterSubTab, apiConfig: config.apiConfig, fieldMap: config.fieldMap, createMap: config.createMap, updateMap: config.updateMap, transforms: config.transforms })
 
   const filteredData = data.filter((row) => {
     if (!masterSearchQuery) return true
@@ -49,7 +49,10 @@ function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { ma
 
   return (
     <>
-      <div className="sticky top-0 z-10 bg-blue-50 p-4 rounded mb-6 flex items-center gap-4 flex-wrap">
+      <div
+        style={{ position: 'sticky', top: 0, zIndex: 30 }}
+        className="bg-blue-50 p-4 rounded mb-6 flex items-center gap-4 flex-wrap"
+      >
         <Button onClick={handleMasterAdd} className="bg-blue-500 hover:bg-blue-600 text-white px-6 rounded">ADD</Button>
         <Button onClick={handleMasterSave} className="bg-green-500 hover:bg-green-600 text-white px-6 rounded">SAVE</Button>
         <div className="relative w-64">
