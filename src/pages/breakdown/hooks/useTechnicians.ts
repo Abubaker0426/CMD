@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apiClient } from '../../../api/client'
-import { API_ENDPOINTS } from '../../../api/endpoints'
+import { getTechniciansAPI } from '../../../api/ApiServices'
 import { Technician } from '../../../types/assignTechnician'
 
 export const useTechnicians = (isOpen: boolean) => {
@@ -11,9 +10,7 @@ export const useTechnicians = (isOpen: boolean) => {
     try {
       setLoading(true)
       setError(null)
-      const response = await apiClient.get(
-        API_ENDPOINTS.BREAKDOWN.TECHNICIANS
-      )
+      const response = await getTechniciansAPI()
       console.log('Technicians API:', response.data)
       let apiData = []
       if (
