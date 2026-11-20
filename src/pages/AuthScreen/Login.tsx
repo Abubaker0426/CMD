@@ -1,131 +1,162 @@
-import { useState } from 'react'
-import { Button } from '../../components/ui/button'
-import { Input } from '../../components/ui/input'
-import { toast } from 'sonner'
-import { Link, useNavigate } from 'react-router-dom'
-import { useLogin } from '../../hooks/useLogin'  // Import the hook
-import { useAuth } from '../../context/AuthContext'
-import { Eye, EyeOff } from 'lucide-react'
-interface LoginProps {
-  onLoginSuccess?: () => void  // Made optional since we'll use navigate
-}
+import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
-export function Login({ onLoginSuccess }: LoginProps) {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const { login, loading, error } = useLogin()  // Use the hook
-  const { login: setAuth } = useAuth()
-  const navigate = useNavigate()
-  const [showPassword, setShowPassword] = useState(false)
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { FieldError } from '../../components/ui/FieldError';
+import { useLogin } from './hooks/useLogin';
+import { useAuth } from '../../context/AuthContext';
+import { validateFields, required } from '../../utils/formValidation';
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    // Simple validation
-    if (!username || !password) {
-      toast.error('Please enter both username and password')
-      return
+export function Login() {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
+
+  const { login: authenticate, loading } = useLogin();
+  const { login: setAuth } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const normalizedUsername = username.trim();
+
+    const usernameError = validateFields(normalizedUsername, [required('Username is required')]);
+    const passwordError = validateFields(password, [required('Password is required')]);
+
+    if (usernameError || passwordError) {
+      setFieldErrors({ username: usernameError ?? undefined, password: passwordError ?? undefined });
+      return;
     }
+
+    setFieldErrors({});
+
     try {
-      const response = await login(username, password)
-      // backend message
-      toast.success(response.message || 'Login successful')
-      setAuth(response.user)
-      navigate('/')
-    } catch (err) {
-      console.error('Login failed:', err)
+      const response = await authenticate(normalizedUsername, password);
+
+      setAuth(response.user);
+
+      toast.success(response.message ?? 'Login successful');
+
+      navigate('/', { replace: true });
+    } catch {
+      toast.error('Invalid username or password.');
     }
-  }
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-blue-100">
-      <div className="w-full max-w-md p-8">
-        {/* Login Card */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
-          {/* Logo/Title Section */}
-          <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-blue-500 rounded-xl flex items-center justify-center mx-auto mb-4">
-              <svg
-                className="w-10 h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
-                />
-              </svg>
-            </div>
-            <h1 className="text-gray-900 mb-2">CMD Dashboard</h1>
-            <p className="text-gray-500">Sign in to access your dashboard</p>
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-blue-100 px-4">
+      <section className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-8 shadow-xl">
+        <header className="mb-8 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl bg-blue-500">
+            <svg
+              className="h-10 w-10 text-white"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"
+              />
+            </svg>
           </div>
 
-          {/* Show API error if any */}
-          {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-red-600 text-sm">{error}</p>
-            </div>
-          )}
+          <h1 className="text-xl font-semibold text-gray-900">
+            CMD Dashboard
+          </h1>
 
-          {/* Login Form */}
-          <form onSubmit={handleLogin} className="space-y-6">
-            <div>
-              <label htmlFor="username" className="block text-gray-700 mb-2">
-                Username
-              </label>
-              <Input
-                id="username"
-                type="text"
-                placeholder="Enter your username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                disabled={loading}
-              />
-            </div>
+          <p className="mt-2 text-sm text-gray-500">
+            Sign in to access your dashboard
+          </p>
+        </header>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Username */}
+          <div className="space-y-2">
+            <label
+              htmlFor="username"
+              className="block text-sm font-medium text-gray-700"
+            >
+              Username
+            </label>
+
+            <Input
+              id="username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              placeholder="Enter your username"
+              value={username}
+              onChange={(event) => {
+                setUsername(event.target.value);
+                if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: undefined }));
+              }}
+              disabled={loading}
+              aria-invalid={Boolean(fieldErrors.username)}
+            />
+            <FieldError message={fieldErrors.username} />
+          </div>
+
+          {/* Password */}
+          <div className="space-y-2">
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium text-gray-700"
+            >
+              Password
+            </label>
+
             <div className="relative">
               <Input
                 id="password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 placeholder="Enter your password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="pr-10"
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                }}
+                disabled={loading}
+                aria-invalid={Boolean(fieldErrors.password)}
+                className="pr-12"
               />
+
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-0 top-1/2 transform -translate-y-1/2 text-gray-500 p-2"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((shown) => !shown)}
+                disabled={loading}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-2 text-gray-500 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
               >
-                {showPassword ? <EyeOff size={24} /> : <Eye size={24} />}
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
+            <FieldError message={fieldErrors.password} />
+          </div>
+
+          {/* Submit */}
+          <div className="pt-2">
             <Button
               type="submit"
-              className="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg transition-colors"
+              className="w-full"
               disabled={loading}
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? 'Signing in…' : 'Sign In'}
             </Button>
-
-            {/* <div className="flex justify-between items-center">
-              <Link
-                to="/forgot-password"
-                className="text-center text-sm text-blue-500 hover:text-blue-700 transition-colors"
-              >
-                Forgot Password?
-              </Link>
-              <Link
-                to="/reset-password"
-                className="text-center text-sm text-blue-500 hover:text-blue-700 transition-colors"
-              >
-                Reset Password
-              </Link>
-            </div> */}
-          </form>
-        </div>
-      </div>
-    </div>
-  )
+          </div>
+        </form>
+      </section>
+    </main>
+  );
 }

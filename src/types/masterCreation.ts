@@ -16,6 +16,7 @@ export interface MasterTableProps<T> {
   onLogout: (id: string) => void
   onFieldChange: (id: string, field: string, value: string) => void
   actions?: { type: 'edit' | 'delete' | 'logout' }[]
+  rowErrors?: Record<string, Record<string, string>>
 }
 
 // master type file  for the config file 
@@ -128,7 +129,7 @@ export interface UseMasterDataProps<T> {
   initialData: T[]
   /** Pass a typed MasterKey to route all API calls through ApiServices. */
   masterKey?: import('../api/ApiServices').MasterKey
-  apiConfig?: ApiConfig
+  // apiConfig?: ApiConfig
   // fieldMap: { frontendKey: 'backendKey' } — used for GET mapping
   fieldMap?: Record<string, string>
   // createMap: { frontendKey: 'backendKey' } — used for POST payload (if different from fieldMap)

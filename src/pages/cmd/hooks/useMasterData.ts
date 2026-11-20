@@ -1,14 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import { masterApiMap, type MasterKey } from '../../../api/ApiServices'
-import { apiClient } from '../../../api/client'
 import { mapFromApi, mapToPayload, getErrorMessage } from '../../../utils/masterHelpers'
+import { validateFields, required } from '../../../utils/formValidation'
 import type { UseMasterDataProps } from '../../../types/masterCreation'
 
 export function useMasterData<T extends { id: string; slNo: string }>({
   initialData,
   masterKey,
-  apiConfig,
   fieldMap = {},
   createMap,
   updateMap,
@@ -17,6 +16,8 @@ export function useMasterData<T extends { id: string; slNo: string }>({
   const [data, setData] = useState<T[]>(initialData)
   const [loading, setLoading] = useState(false)
   const [editableId, setEditableId] = useState<string | null>(null)
+  // Per-field validation errors: rowId → fieldKey → errorMessage
+  const [rowErrors, setRowErrors] = useState<Record<string, Record<string, string>>>({})
 
   // Resolve the API functions: prefer the typed masterKey path; fall back to
   // apiConfig for any entry that is not in masterApiMap (e.g. a future entity
@@ -25,13 +26,10 @@ export function useMasterData<T extends { id: string; slNo: string }>({
 
   // ─── FETCH ALL ────────────────────────────────────────────────────────────
   const fetchAll = useCallback(async () => {
-    const hasEndpoint = apiFns?.getAll ?? apiConfig?.GET_ALL
-    if (!hasEndpoint) return
+    if (!apiFns?.getAll) return
     try {
       setLoading(true)
-      const res = apiFns
-        ? await apiFns.getAll()
-        : await apiClient.get(apiConfig!.GET_ALL!)
+      const res = await apiFns.getAll()
       const mapped = mapFromApi<T>(res.data.data, fieldMap)
       setData(mapped)
     } catch (err) {
@@ -39,17 +37,16 @@ export function useMasterData<T extends { id: string; slNo: string }>({
     } finally {
       setLoading(false)
     }
-  }, [apiFns, apiConfig, fieldMap])
+  }, [apiFns, fieldMap])
 
-  // Fetch on mount and on tab switch (masterKey / apiConfig change)
+  // Fetch on mount and on tab switch (masterKey change)
   useEffect(() => {
-    const hasEndpoint = apiFns?.getAll ?? apiConfig?.GET_ALL
-    if (!hasEndpoint) {
+    if (!apiFns?.getAll) {
       setData(initialData)
       return
     }
     fetchAll()
-  }, [masterKey, apiConfig])
+  }, [masterKey])
 
   // ─── ADD ROW (local only) ─────────────────────────────────────────────────
   const addRow = (newRow: T) => {
@@ -62,18 +59,30 @@ export function useMasterData<T extends { id: string; slNo: string }>({
     setData(prev =>
       prev.map(row => (row.id === id ? { ...row, [frontendKey]: value } : row))
     )
+    // Clear error for this field on change
+    if (rowErrors[id]?.[frontendKey]) {
+      setRowErrors(prev => {
+        const updated = { ...prev }
+        if (updated[id]) {
+          updated[id] = { ...updated[id] }
+          delete updated[id][frontendKey]
+        }
+        return updated
+      })
+    }
   }
 
   // ─── DELETE ───────────────────────────────────────────────────────────────
   const deleteRow = async (id: string) => {
+    // Clear any validation errors for the deleted row
+    setRowErrors(prev => {
+      const updated = { ...prev }
+      delete updated[id]
+      return updated
+    })
     try {
       if (apiFns?.remove) {
         const res = await apiFns.remove(id)
-        toast.success(res.data.message)
-        await fetchAll()
-      } else if (apiConfig?.DELETE) {
-        // Legacy fallback: apiConfig provided but no masterKey
-        const res = await apiClient.delete(apiConfig.DELETE(id))
         toast.success(res.data.message)
         await fetchAll()
       } else {
@@ -95,10 +104,6 @@ export function useMasterData<T extends { id: string; slNo: string }>({
       if (apiFns?.logout) {
         const res = await apiFns.logout(Number(id))
         toast.success(res.data.message)
-      } else if (apiConfig?.LOGOUT) {
-        // Legacy fallback
-        const res = await apiClient.post(apiConfig.LOGOUT, { userId: Number(id) })
-        toast.success(res.data.message)
       } else {
         toast.error('Logout endpoint not configured')
       }
@@ -108,12 +113,33 @@ export function useMasterData<T extends { id: string; slNo: string }>({
   }
 
   // ─── SAVE (CREATE / UPDATE) ───────────────────────────────────────────────
-  const saveData = async () => {
+  const saveData = async (editableColumns?: string[]) => {
     const row = data.find(r => r.id === editableId)
     if (!row) return
 
+    // Validate all editable columns are non-empty
+    if (editableColumns && editableColumns.length > 0) {
+      const errors: Record<string, string> = {}
+      for (const key of editableColumns) {
+        const value = String((row as Record<string, unknown>)[key] ?? '')
+        const err = validateFields(value, [required()])
+        if (err) errors[key] = err
+      }
+      if (Object.keys(errors).length > 0) {
+        setRowErrors(prev => ({ ...prev, [editableId!]: errors }))
+        return
+      }
+    }
+
+    // Clear errors for this row before saving
+    setRowErrors(prev => {
+      const updated = { ...prev }
+      delete updated[editableId!]
+      return updated
+    })
+
     // No API configured — local save only
-    if (!apiFns && !apiConfig) {
+    if (!apiFns) {
       setEditableId(null)
       toast.success('Saved locally')
       return
@@ -124,25 +150,15 @@ export function useMasterData<T extends { id: string; slNo: string }>({
 
       if (isNew) {
         const payload = mapToPayload(row as Record<string, unknown>, createMap ?? fieldMap, transforms)
-        if (apiFns?.create) {
+        if (apiFns.create) {
           const res = await apiFns.create(payload)
-          toast.success(res.data.message)
-          await fetchAll()
-        } else if (apiConfig?.CREATE) {
-          // Legacy fallback
-          const res = await apiClient.post(apiConfig.CREATE, payload)
           toast.success(res.data.message)
           await fetchAll()
         }
       } else {
         const payload = mapToPayload(row as Record<string, unknown>, updateMap ?? fieldMap, transforms)
-        if (apiFns?.update) {
+        if (apiFns.update) {
           const res = await apiFns.update(row.id, payload)
-          toast.success(res.data.message)
-          await fetchAll()
-        } else if (apiConfig?.UPDATE) {
-          // Legacy fallback
-          const res = await apiClient.put(apiConfig.UPDATE(row.id), payload)
           toast.success(res.data.message)
           await fetchAll()
         }
@@ -158,6 +174,7 @@ export function useMasterData<T extends { id: string; slNo: string }>({
     data,
     loading,
     editableId,
+    rowErrors,
     setEditableId,
     addRow,
     updateRow,

@@ -31,6 +31,9 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
     searchQuery,
     isAllSelected,
 
+    // validation errors
+    machineRowErrors,
+
     setSearchQuery,
     handleAddRow,
     handleSave,
@@ -170,7 +173,7 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
           onEdit={handleEdit}
           onDelete={handleDeleteRow}
           onRowSelect={handleRowSelect}
-         
+          rowErrors={machineRowErrors}
         />
       )}
 

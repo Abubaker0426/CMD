@@ -12,7 +12,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 
 function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { masterSubTab: MasterType, masterSearchQuery: string, onSearchChange: (query: string) => void }) {
   const config = masterConfigs[masterSubTab]
-  const { data, loading, editableId, setEditableId, addRow, updateRow, deleteRow, logoutUser, saveData } =
+  const { data, loading, editableId, setEditableId, addRow, updateRow, deleteRow, logoutUser, saveData, rowErrors } =
     useMasterData({ initialData: config.initialData, masterKey: masterSubTab, apiConfig: config.apiConfig, fieldMap: config.fieldMap, createMap: config.createMap, updateMap: config.updateMap, transforms: config.transforms })
 
   const filteredData = data.filter((row) => {
@@ -24,7 +24,7 @@ function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { ma
   })
 
   const handleMasterAdd = () => addRow(config.getNewRow())
-  const handleMasterSave = () => saveData()
+  const handleMasterSave = () => saveData(config.columns.map((col) => col.key))
   const handleMasterEdit = (id: string) => { setEditableId(id); toast.success('Edit mode enabled for this row') }
   const handleMasterDelete = (id: string) => deleteRow(id)
   const handleMasterLogout = (id: string) => logoutUser(id)
@@ -74,6 +74,7 @@ function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { ma
         onLogout={handleMasterLogout}
         onFieldChange={updateRow}
         actions={config.actions}
+        rowErrors={rowErrors}
       />
       {!loading && filteredData.length === 0 && (
         <EmptyState

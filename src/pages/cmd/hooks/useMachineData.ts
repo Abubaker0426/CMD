@@ -11,6 +11,7 @@ import {
     deleteMachineAPI,
 } from '../../../api/ApiServices'
 import { MachineRow, DropdownOption } from '../../../types/machineData'
+import { validateFields, required, isValidDate } from '../../../utils/formValidation'
 
 // Helper: map API machine object → MachineRow
 // slNo holds the DB id (number cast to string) for PUT / DELETE
@@ -74,6 +75,8 @@ export function useMachineData() {
     const [selectedRows, setSelectedRows] = useState<string[]>([])
     const [searchQuery, setSearchQuery] = useState('')
     const [loading, setLoading] = useState(false)
+    // Per-field validation errors: rowId → fieldKey → errorMessage
+    const [machineRowErrors, setMachineRowErrors] = useState<Record<string, Record<string, string>>>({})
 
     // Dropdown options (populated from APIs)
     const [orgOptions, setOrgOptions] = useState<DropdownOption[]>([])
@@ -187,6 +190,17 @@ export function useMachineData() {
         setMachineData((prev) =>
             prev.map((row) => (row.id === rowId ? { ...row, [key]: value } : row))
         )
+        // Clear validation error for this field on change
+        if (machineRowErrors[rowId]?.[key]) {
+            setMachineRowErrors((prev) => {
+                const updated = { ...prev }
+                if (updated[rowId]) {
+                    updated[rowId] = { ...updated[rowId] }
+                    delete updated[rowId][key]
+                }
+                return updated
+            })
+        }
     }
 
     // ── 5. Save (POST for new rows, PUT for existing rows) ────────────────────
@@ -199,8 +213,35 @@ export function useMachineData() {
         const row = machineData.find((r) => r.id === editableRowId)
         if (!row) return
 
+        // Validate required fields
+        const requiredFields: Array<keyof MachineRow> = [
+            'mcName', 'machineType', 'organization', 'location',
+            'specialization', 'make', 'model', 'barcode',
+        ]
+        const errors: Record<string, string> = {}
+        for (const key of requiredFields) {
+            const value = String(row[key] ?? '')
+            const err = validateFields(value, [required()])
+            if (err) errors[key] = err
+        }
+        // Validate manufactured year if provided
+        if (row.manufactured) {
+            const dateErr = validateFields(row.manufactured, [isValidDate()])
+            if (dateErr) errors.manufactured = dateErr
+        }
+        if (Object.keys(errors).length > 0) {
+            setMachineRowErrors((prev) => ({ ...prev, [editableRowId]: errors }))
+            return
+        }
+
+        // Clear errors for this row
+        setMachineRowErrors((prev) => {
+            const updated = { ...prev }
+            delete updated[editableRowId]
+            return updated
+        })
+
         const isNewRow = !savedRowIds.has(editableRowId)
-        // const isNewRow = row.isNew 
 
         if (isNewRow) {
             // ── POST ──────────────────────────────────────────────────────────────
@@ -253,6 +294,13 @@ export function useMachineData() {
     const handleDeleteRow = async (id: string) => {
         const row = machineData.find((r) => r.id === id)
         if (!row) return
+
+        // Clear any validation errors for the deleted row
+        setMachineRowErrors((prev) => {
+            const updated = { ...prev }
+            delete updated[id]
+            return updated
+        })
 
         const isNewRow = !savedRowIds.has(id)
 
@@ -333,6 +381,9 @@ export function useMachineData() {
         selectedRows,
         searchQuery,
         isAllSelected,
+
+        // Validation errors
+        machineRowErrors,
 
         // Handlers
         setSearchQuery,

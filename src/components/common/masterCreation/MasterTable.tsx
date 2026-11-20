@@ -2,6 +2,7 @@
 import { Input } from '../../ui/input'
 import { Edit2, Trash2, LogOut } from 'lucide-react'
 import { MasterTableProps } from '../../../types/masterCreation'
+import { FieldError } from '../../ui/FieldError'
 
 export function MasterTable<T extends { id: string; slNo: string }>({
   title,
@@ -13,23 +14,38 @@ export function MasterTable<T extends { id: string; slNo: string }>({
   onLogout,
   onFieldChange,
   actions = [],
+  rowErrors = {},
 }: MasterTableProps<T>) {
   return (
     <>
       <div className="mb-4">
         <h3 className="text-gray-800">Selected: {title}</h3>
       </div>
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
+      <div className="border border-gray-200 rounded-lg">
         <table className="w-full bg-white">
           <thead>
-            <tr className="bg-gray-50 border-b border-gray-200">
-              <th className="px-4 py-3 text-left text-gray-700">SL NO</th>
+            <tr className="border-b border-gray-200">
+              <th
+                style={{ position: 'sticky', top: 68, zIndex: 20, backgroundColor: '#f9fafb' }}
+                className="border-b border-gray-200 px-4 py-3 text-left text-gray-700 shadow-sm"
+              >
+                SL NO
+              </th>
               {columns.map((col) => (
-                <th key={col.key} className="px-4 py-3 text-left text-gray-700">
+                <th
+                  key={col.key}
+                  style={{ position: 'sticky', top: 68, zIndex: 20, backgroundColor: '#f9fafb' }}
+                  className="border-b border-gray-200 px-4 py-3 text-left text-gray-700 shadow-sm"
+                >
                   {col.label}
                 </th>
               ))}
-              <th className="px-6 py-3 text-left text-gray-700">Actions</th>
+              <th
+                style={{ position: 'sticky', top: 68, zIndex: 20, backgroundColor: '#f9fafb' }}
+                className="border-b border-gray-200 px-6 py-3 text-left text-gray-700 shadow-sm"
+              >
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -49,8 +65,10 @@ export function MasterTable<T extends { id: string; slNo: string }>({
                         onChange={(e) =>
                           onFieldChange(row.id, col.key, e.target.value)
                         }
-                        className={`border-gray-300 rounded ${!isEditable || !col.editable ? 'bg-gray-50' : ''}`}
+                        aria-invalid={Boolean(rowErrors[row.id]?.[col.key])}
+                        className={`border-gray-300 rounded ${!isEditable || !col.editable ? 'bg-gray-50' : ''} ${rowErrors[row.id]?.[col.key] ? 'border-red-400' : ''}`}
                       />
+                      <FieldError message={rowErrors[row.id]?.[col.key]} />
                     </td>
                   ))}
                   {/* the action cloumns is updated by the new actions prop of logout */}
