@@ -8,6 +8,7 @@ import { CustomDropdown } from '../../components/custom/CustomDropdown'
 import CustomTable, { ColumnDef } from '../../components/custom/CustomTable'
 import { useViewData } from './hooks/useViewData'
 import { STDbar } from '../../components/custom/STDbar'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 
 export default function ViewTab() {
   const { data: viewMachineData, loading, error, dropdownOptions } = useViewData();
@@ -67,7 +68,7 @@ export default function ViewTab() {
     { key: 'status', header: 'M/C Status', type: 'text' },
     { key: 'specialization', header: 'Specialization', type: 'text' },
     { key: 'machineType', header: 'Machine type', type: 'text' },
-    { key: 'model', header: 'M/c model #', type: 'text' },
+    { key: 'model', header: 'M/c model ', type: 'text' },
     { key: 'make', header: 'M/c make', type: 'text' },
     { key: 'manufactured', header: 'Manufactured', type: 'text' },
     { key: 'location', header: 'Locations', type: 'text' },
@@ -111,15 +112,6 @@ export default function ViewTab() {
     })
   }
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-        <span className="ml-2 text-gray-600">Loading data...</span>
-      </div>
-    )
-  }
-
   if (error) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
@@ -131,6 +123,7 @@ export default function ViewTab() {
 
   return (
     <>
+      <ProgressBar loading={loading} />
       {/* Top dropdowns — now populated from API */}
       <div className="flex gap-4 mb-6 flex-wrap">
         {[
@@ -191,10 +184,7 @@ export default function ViewTab() {
           onDownload={handleViewDownload}
         />
 
-        {/* Scrollable table */}
-        <div className="overflow-auto max-h-[calc(100vh-280px)] ">
-          <CustomTable data={filteredData} columns={columns} />
-        </div>
+        <CustomTable data={filteredData} columns={columns} stickyHeaderOffset={68} />
       </div>
     </>
   )

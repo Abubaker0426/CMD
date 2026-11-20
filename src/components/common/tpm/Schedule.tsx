@@ -6,6 +6,7 @@ import { TPMMachine } from '../../../types/tpm'
 import { STDbar } from '../../custom/STDbar'
 import { downloadTablePDF } from '../../../utils/downloadTablePDF'
 import {ScheduleProps} from '../../../types/scheduleTypes'
+import { ProgressBar } from '../../ui/ProgressBar'
 
 const Schedule = ({ type, machines, loading = false, locations = [], batches = [], }: ScheduleProps) => {
     const [viewLocation, setViewLocation] = useState('All Locations')
@@ -90,10 +91,7 @@ const Schedule = ({ type, machines, loading = false, locations = [], batches = [
                 totalCount={filteredMachines.length}
                 onDownload={handleDownload}
             />
-            {/* 🔹 LOADING */}
-            {loading && (
-                <div className="text-center text-gray-500">Loading machines...</div>
-            )}
+            <ProgressBar loading={loading} />
             {/* 🔹 TABLE */}
             {!loading && (
                 <TPMMachineTable

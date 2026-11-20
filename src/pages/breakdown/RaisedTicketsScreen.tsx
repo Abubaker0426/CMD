@@ -5,6 +5,7 @@ import { useRaisedTickets } from './hooks/useRaisedTickets'
 import { RaisedTicketsTable } from '../../components/common/breakdown/RaisedTicketsTable'
 import { CustomDropdown } from '../../components/custom/CustomDropdown'
 import { Button } from '../../components/ui/button'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 
 export default function RaisedTicketsScreen() {
   const {
@@ -30,14 +31,7 @@ export default function RaisedTicketsScreen() {
   ]
 
   // ── Loading state ──────────────────────────────────────────────────────────
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-        <span className="ml-2 text-gray-600">Loading tickets...</span>
-      </div>
-    )
-  }
+  // (handled by inline ProgressBar below)
 
   // ── Error state ────────────────────────────────────────────────────────────
   if (error) {
@@ -51,6 +45,7 @@ export default function RaisedTicketsScreen() {
 
   return (
     <div>
+      <ProgressBar loading={loading} />
       {/* Filters */}
       <div className="flex gap-4 mb-6 flex-wrap mt-5">
 

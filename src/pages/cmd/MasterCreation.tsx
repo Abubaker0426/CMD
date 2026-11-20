@@ -7,10 +7,11 @@ import { downloadTablePDF } from "../../utils/downloadTablePDF"
 import { MasterTable } from '../../components/common/masterCreation/MasterTable'
 import { useMasterData } from './hooks/useMasterData'
 import { masterConfigs, MasterType } from '../../config/masterTypes'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 
 function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { masterSubTab: MasterType, masterSearchQuery: string, onSearchChange: (query: string) => void }) {
   const config = masterConfigs[masterSubTab]
-  const { data, editableId, setEditableId, addRow, updateRow, deleteRow, logoutUser, saveData } =
+  const { data, loading, editableId, setEditableId, addRow, updateRow, deleteRow, logoutUser, saveData } =
     useMasterData({ initialData: config.initialData, masterKey: masterSubTab, apiConfig: config.apiConfig, fieldMap: config.fieldMap, createMap: config.createMap, updateMap: config.updateMap, transforms: config.transforms })
 
   const filteredData = data.filter((row) => {
@@ -49,6 +50,7 @@ function MasterContent({ masterSubTab, masterSearchQuery, onSearchChange }: { ma
 
   return (
     <>
+      <ProgressBar loading={loading} />
       <div
         style={{ position: 'sticky', top: 0, zIndex: 30 }}
         className="bg-blue-50 p-4 rounded mb-6 flex items-center gap-4 flex-wrap"

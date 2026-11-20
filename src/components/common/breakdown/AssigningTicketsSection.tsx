@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Clock, AlertCircle } from 'lucide-react'
+import { Clock, AlertCircle, Package } from 'lucide-react'
 import { AccordionSection } from '../../custom/AccordionSection'
 import { PendingTicketsTable } from './tables/PendingTickets'
 import { NotAttendedTicketsTable } from './tables/NotAttendedTickets'
-import { ReplacementTicketsTable } from './tables/ReplacementTickets'
+import { ReplacementTicketsTable } from './tables/ReplacementTicket'
 import { AssignTechnicianFromListModal } from './modals/AssignTechnicianFromListModal'
 import { CustomDropdown } from '../../custom/CustomDropdown'
 import { AssigningTicketsSectionProps } from '../../../types/AssigningTicketsSection'
+import { ProgressBar } from '../../ui/ProgressBar'
 
 export function AssigningTicketsSection({
   pendingTickets,
@@ -16,7 +17,7 @@ export function AssigningTicketsSection({
   pendingSelectedBatch,
   onPendingLocationChange,
   onPendingBatchChange,
-// not attended 
+  // not attended
   notAttendedTickets,
   notAttendedLoading,
   notAttendedDropdownOptions,
@@ -24,13 +25,16 @@ export function AssigningTicketsSection({
   notAttendedSelectedBatch,
   onNotAttendedLocationChange,
   onNotAttendedBatchChange,
-// replace 
+  // replace
   replacementTickets,
   replacementLoading,
-// Assigning 
+  // Assigning
   onAssignPending,
   onAssignNotAttended,
   onApproveReplacement,
+  // Reload actions
+  onReloadPending,
+  onReloadNotAttended,
 }: AssigningTicketsSectionProps) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedTicketId, setSelectedTicketId] = useState('')
@@ -45,25 +49,25 @@ export function AssigningTicketsSection({
     setIsModalOpen(true)
   }
 
-const pendingLocationOptions = pendingDropdownOptions.locations.map((loc: string) => ({
-  label: loc,
-  value: loc,
-}))
+  const pendingLocationOptions = pendingDropdownOptions.locations.map((loc: string) => ({
+    label: loc,
+    value: loc,
+  }))
 
-const pendingBatchOptions = pendingDropdownOptions.batches.map((batch: string) => ({
-  label: batch,
-  value: batch,
-}))
+  const pendingBatchOptions = pendingDropdownOptions.batches.map((batch: string) => ({
+    label: batch,
+    value: batch,
+  }))
 
-const notAttendedLocationOptions = notAttendedDropdownOptions.locations.map((loc: string) => ({
-  label: loc,
-  value: loc,
-}))
+  const notAttendedLocationOptions = notAttendedDropdownOptions.locations.map((loc: string) => ({
+    label: loc,
+    value: loc,
+  }))
 
-const notAttendedBatchOptions = notAttendedDropdownOptions.batches.map((batch: string) => ({
-  label: batch,
-  value: batch,
-}))
+  const notAttendedBatchOptions = notAttendedDropdownOptions.batches.map((batch: string) => ({
+    label: batch,
+    value: batch,
+  }))
 
 
   return (
@@ -78,6 +82,12 @@ const notAttendedBatchOptions = notAttendedDropdownOptions.batches.map((batch: s
         emptyMessage="No pending tickets"
         isEmpty={pendingTickets.length === 0}
         defaultOpen={false}
+        // reload
+        onReload={onReloadPending}
+        isReloading={pendingLoading}
+        reloadTitle="Re-load"
+
+
       >
         {/* Pending Filters */}
         <div className="flex flex-wrap items-end gap-4 mb-4">
@@ -105,6 +115,7 @@ const notAttendedBatchOptions = notAttendedDropdownOptions.batches.map((batch: s
           </div>
         </div>
 
+        <ProgressBar loading={pendingLoading} />
         <PendingTicketsTable
           tickets={pendingTickets}
           loading={pendingLoading}
@@ -124,6 +135,10 @@ const notAttendedBatchOptions = notAttendedDropdownOptions.batches.map((batch: s
         emptyMessage="No tickets"
         isEmpty={notAttendedTickets.length === 0}
         defaultOpen={false}
+        // reload
+        onReload={onReloadNotAttended}
+        isReloading={notAttendedLoading}
+        reloadTitle="Re-load"
       >
         {/* Not Attended Filters */}
         <div className="flex flex-wrap items-end gap-4 mb-4">
@@ -151,12 +166,32 @@ const notAttendedBatchOptions = notAttendedDropdownOptions.batches.map((batch: s
           </div>
         </div>
 
+        <ProgressBar loading={notAttendedLoading} />
         <NotAttendedTicketsTable
           tickets={notAttendedTickets}
           loading={notAttendedLoading}
           onAssignClick={(ticketId) =>
             handleOpenAssignModal(ticketId, 'not_attended')
           }
+        />
+      </AccordionSection>
+
+      {/* Replacement machine requests */}
+      <AccordionSection
+        icon={<Package className="w-5 h-5 text-indigo-600" />}
+        title="Replace Parts Requests"
+        count={replacementTickets.length}
+        countColor="bg-indigo-100 text-indigo-700"
+        description="Tickets awaiting machine replacement"
+        emptyMessage="No replacement requests"
+        isEmpty={replacementTickets.length === 0}
+        defaultOpen={false}
+        reloadTitle="Re-load"
+      >
+        <ReplacementTicketsTable
+          tickets={replacementTickets}
+          loading={replacementLoading}
+          onApprove={onApproveReplacement}
         />
       </AccordionSection>
 

@@ -8,7 +8,8 @@ import CustomTable, { ColumnDef } from '../../components/custom/CustomTable'
 import { MachineDataColumns } from '../../constants/tableColumns/MachineDataColumns'
 import PrintQRModal from '../../components/custom/PrintQR'
 import { downloadTablePDF } from '../../utils/downloadTablePDF'
-import { useMachineData } from './hooks/useMachineData'  
+import { useMachineData } from './hooks/useMachineData'
+import { ProgressBar } from '../../components/ui/ProgressBar'
 
 export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
   const [qrModalOpen, setQrModalOpen] = useState(false)
@@ -22,6 +23,7 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
     orgOptions,
     machineTypeOptions,
     specializationOptions,
+    locationOptions,
 
     editableRowId,
     selectedRows,
@@ -41,9 +43,10 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
   // ── Inject live API options into the dropdown columns ────────────────────
   // MachineDataColumns has hardcoded options; we override them here with API data.
   const columnsWithLiveOptions = MachineDataColumns.map((col) => {
-    if (col.key === 'organization')  return { ...col, options: orgOptions }
-    if (col.key === 'machineType')   return { ...col, options: machineTypeOptions }
+    if (col.key === 'organization') return { ...col, options: orgOptions }
+    if (col.key === 'machineType') return { ...col, options: machineTypeOptions }
     if (col.key === 'specialization') return { ...col, options: specializationOptions }
+    if (col.key === 'location') return { ...col, options: locationOptions }
     return col
   })
 
@@ -71,17 +74,17 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
       title: 'CMD Dashboard - Machine Data',
       fileName: 'machine-data.pdf',
       columns: [
-        { header: 'SlNo',            key: 'slNo' },
-        { header: 'Barcode',         key: 'barcode' },
-        { header: 'Organization',    key: 'organization' },
-        { header: 'M/C ID',          key: 'mcId' },
-        { header: 'M/C Name',        key: 'mcName' },
-        { header: 'Entry DateTime',  key: 'mcEntryDateTime' },
-        { header: 'Machine Type',    key: 'machineType' },
-        { header: 'Specialization',  key: 'specialization' },
-        { header: 'Model',           key: 'model' },
-        { header: 'Make',            key: 'make' },
-        { header: 'Manufactured',    key: 'manufactured' },
+        { header: 'SlNo', key: 'slNo' },
+        { header: 'Barcode', key: 'barcode' },
+        { header: 'Organization', key: 'organization' },
+        { header: 'M/C ID', key: 'mcId' },
+        { header: 'M/C Name', key: 'mcName' },
+        { header: 'Entry DateTime', key: 'mcEntryDateTime' },
+        { header: 'Machine Type', key: 'machineType' },
+        { header: 'Specialization', key: 'specialization' },
+        { header: 'Model', key: 'model' },
+        { header: 'Make', key: 'make' },
+        { header: 'Purchase Date', key: 'manufactured' },
       ],
       data: machineData,
     })
@@ -90,21 +93,16 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
   return (
     <>
       {/* ── Toolbar ───────────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-10 bg-blue-50 p-4 rounded mb-6 flex items-center gap-4 flex-wrap">
-        <Button
-          onClick={handleAddRow}
-          className="bg-blue-500 hover:bg-blue-600 text-white px-6 rounded"
-        >
+      <div
+        style={{ position: 'sticky', top: 0, zIndex: 30 }}
+        className="bg-blue-50 p-4 rounded mb-6 flex items-center gap-6 flex-wrap justify-center"
+      >
+        <Button onClick={handleAddRow} className="bg-blue-500 hover:bg-blue-600 text-white px-6 rounded">
           ADD
         </Button>
-
-        <Button
-          onClick={handleSave}
-          className="bg-green-500 hover:bg-green-600 text-white px-6 rounded"
-        >
+        <Button onClick={handleSave} className="bg-green-500 hover:bg-green-600 text-white px-6 rounded">
           SAVE
         </Button>
-
         <div className="relative w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
           <Input
@@ -115,8 +113,8 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
             className="pl-10 bg-white border-gray-300 rounded"
           />
         </div>
-
-        <span className="text-gray-700 ml-auto">
+        {/* ml-auto */}
+        <span className="text-gray-700 ">
           Total M/c Count: {machineData.length}
         </span>
 
@@ -142,21 +140,22 @@ export default function MachineDataTab({ onTabChange }: MachineDataTabProps) {
       </div>
 
       {/* ── Loading state ─────────────────────────────────────────────────── */}
-      {loading && (
-        <div className="text-center py-8 text-gray-500">Loading machines...</div>
-      )}
+      <ProgressBar loading={loading} />
 
       {/* ── Table ─────────────────────────────────────────────────────────── */}
       {!loading && (
         <CustomTable
           data={filteredMachineData}
           columns={columns}
+          stickyHeaderOffset={68}
+          dropdownContentZIndex={0}
           selectedRows={selectedRows}
           editableRowId={editableRowId}
           onFieldChange={handleFieldChange}
           onEdit={handleEdit}
           onDelete={handleDeleteRow}
           onRowSelect={handleRowSelect}
+         
         />
       )}
 

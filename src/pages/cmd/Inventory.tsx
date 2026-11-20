@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { downloadTablePDF } from '../../utils/downloadTablePDF';
 import { Button } from '../../components/ui/button';
 import CustomTable, { ColumnDef } from '../../components/custom/CustomTable';
 import { useWarehouse } from './hooks/useWarehouse';
 import { STDbar } from '../../components/custom/STDbar';
+import { ProgressBar } from '../../components/ui/ProgressBar';
 export default function Inventory() {
   const [warehouseSearchTerm, setWarehouseSearchTerm] = useState('');
   const { data: warehouseData, loading, error } = useWarehouse();
@@ -93,9 +93,8 @@ export default function Inventory() {
   };
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-        <span className="ml-2 text-gray-600"> Loading warehouse data... </span>
+      <div className="pt-1">
+        <ProgressBar loading={loading} />
       </div>
     );
   }
@@ -115,7 +114,7 @@ export default function Inventory() {
         totalCount={filteredWarehouseData.length}
         onDownload={handleWarehousePdfDownload}
       />
-      <CustomTable data={filteredWarehouseData} columns={columns} />
+      <CustomTable data={filteredWarehouseData} columns={columns} stickyHeaderOffset={68} />
     </>
   );
 }
