@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { apiClient } from '../../../api/client'
-import { API_ENDPOINTS } from '../../../api/endpoints'
+import { getRaisedTicketsAPI } from '../../../api/ApiServices'
 import { RaisedTicket } from '../../../types/raisedTicket'
 
 export interface RaisedTicketDropdownOptions {
@@ -28,7 +27,7 @@ export const useRaisedTickets = () => {
         setLoading(true)
         setError(null)
 
-        const response = await apiClient.get(API_ENDPOINTS.BREAKDOWN.RAISED)
+        const response = await getRaisedTicketsAPI()
         console.log('API Response:', response.data)
 
         let apiData = []
@@ -82,7 +81,7 @@ export const useRaisedTickets = () => {
   const filteredTickets = useMemo(() => {
     return tickets.filter((t) => {
       if (selectedLocation !== 'All' && t.location !== selectedLocation) return false
-      if (selectedBatch    !== 'All' && t.batchid  !== selectedBatch)    return false
+      if (selectedBatch    !== 'All' && t.batch_id !== selectedBatch)    return false
       return true
     })
   }, [tickets, selectedLocation, selectedBatch])

@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { apiClient } from '../../../api/client';
-import { API_ENDPOINTS } from '../../../api/endpoints';
+import { getViewDataAPI } from '../../../api/ApiServices';
 import { ViewDataItem, DropdownOptions } from '../../../types/view';
 
 
@@ -21,7 +20,7 @@ export const useViewData = () => {
       try {
         setLoading(true);
 
-        const response = await apiClient.get(API_ENDPOINTS.CMD.VIEW_DATA);
+        const response = await getViewDataAPI();
         console.log('API Response:', response.data);
 
         let apiData = [];

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
+// ApiConfig-driven calls: endpoint is provided at runtime via config prop; cannot map to a specific ApiServices function.
 import { apiClient } from '../../../api/client'
 import { ApiConfig } from '../../../types/masterCreation'
 import { mapFromApi, mapToPayload, getErrorMessage } from '../../../utils/masterHelpers'
@@ -17,7 +18,7 @@ import { UseMasterDataProps } from '../../../types/masterCreation'
 // }
 
 export function useMasterData<T extends { id: string; slNo: string }>({
-  initialData, apiConfig, fieldMap = {}, createMap, updateMap, }: UseMasterDataProps<T>) {
+  initialData, apiConfig, fieldMap = {}, createMap, updateMap, transforms }: UseMasterDataProps<T>) {
   const [data, setData] = useState<T[]>(initialData)
   const [loading, setLoading] = useState(false)
   const [editableId, setEditableId] = useState<string | null>(null)
@@ -111,14 +112,14 @@ export function useMasterData<T extends { id: string; slNo: string }>({
 
       if (isNew && apiConfig.CREATE) {
         // POST — use createMap if defined, else fieldMap
-        const payload = mapToPayload(row as any, createMap ?? fieldMap)
+        const payload = mapToPayload(row as any, createMap ?? fieldMap, transforms)
         const res = await apiClient.post(apiConfig.CREATE, payload)
         toast.success(res.data.message)
         await fetchAll()
 
       } else if (!isNew && apiConfig.UPDATE) {
         // PUT — use updateMap if defined, else fieldMap
-        const payload = mapToPayload(row as any, updateMap ?? fieldMap)
+        const payload = mapToPayload(row as any, updateMap ?? fieldMap, transforms)
         const res = await apiClient.put(apiConfig.UPDATE(row.id), payload)
         toast.success(res.data.message)
         await fetchAll()

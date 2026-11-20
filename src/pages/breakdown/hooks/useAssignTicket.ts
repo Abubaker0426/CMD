@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { apiClient } from '../../../api/client'
-import { API_ENDPOINTS } from '../../../api/endpoints'
+import { assignTicketAPI } from '../../../api/ApiServices'
 import { AssignTicketPayload, UseAssignTicketProps } from '../../../types/AssigningTicketsSection'
 
 
@@ -10,14 +9,11 @@ export const useAssignTicket = ({onSuccess,}: UseAssignTicketProps = {}) => {
     const assignTicket = async ({ ticketId, technicianId, assignmentType, }: AssignTicketPayload) => {
         try {
             setAssigning(true)
-            await apiClient.post(
-                API_ENDPOINTS.BREAKDOWN.ASSIGN_TICKET,
-                {
+            await assignTicketAPI({
                     ticket_id: Number(ticketId),
                     assigned_to: Number(technicianId),
                     assignment_type: assignmentType,
-                }
-            )
+                })
             toast.success(
                 'Technician assigned successfully'
             )

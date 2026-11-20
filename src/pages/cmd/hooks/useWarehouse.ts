@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiClient } from '../../../api/client';
-import { API_ENDPOINTS } from '../../../api/endpoints';
+import { getWarehouseAPI } from '../../../api/ApiServices';
 
 export const useWarehouse = () => {
   const [data, setData] = useState<any[]>([]);
@@ -14,7 +13,7 @@ export const useWarehouse = () => {
         setLoading(true);
         setError(null);
         //  the endpoint 
-        const response = await apiClient.get(API_ENDPOINTS.CMD.WAREHOUSE);
+        const response = await getWarehouseAPI();
         setData(response.data.data || []);
         setTotalCount(response.data.count || 0);
       } catch (err: any) {

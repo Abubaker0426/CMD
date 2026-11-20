@@ -1,7 +1,15 @@
 import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
-import { apiClient } from '../../../api/client'        // ← adjust path to your axios file
-import { API_ENDPOINTS } from '../../../api/endpoints'  // ← adjust path to your endpoints file
+import {
+    getOrganisationsAPI,
+    getMachineTypesAPI,
+    getSpecializationsAPI,
+    getLocationsAPI,
+    getAllMachinesAPI,
+    createMachineAPI,
+    updateMachineAPI,
+    deleteMachineAPI,
+} from '../../../api/ApiServices'
 import { MachineRow, DropdownOption } from '../../../types/machineData'
 
 // Helper: map API machine object → MachineRow
@@ -20,9 +28,9 @@ const mapApiToRow = (m: any): MachineRow => ({
     model: m.machine_model ?? '',
     make: m.machine_make ?? '',
     location: m.location ?? '',
-  manufactured: m.manufactured_date
-    ? new Date(m.manufactured_date).getUTCFullYear().toString()
-    : '',
+    manufactured: m.manufactured_date
+        ? new Date(m.manufactured_date).getUTCFullYear().toString()
+        : '',
     machineTypeSelected: false,
     makeSelected: false,
 })
@@ -35,9 +43,9 @@ const mapRowToBody = (row: MachineRow, includeBarcode: boolean) => ({
     machine_type: row.machineType,
     machine_model: row.model,
     machine_make: row.make,
-   manufactured_date: row.manufactured 
-    ? `${row.manufactured}-01-01`
-    : '',
+    manufactured_date: row.manufactured
+        ? `${row.manufactured}-01-01`
+        : '',
     organization_name: row.organization,
     location: row.location,
     specialization: row.specialization,
@@ -71,6 +79,7 @@ export function useMachineData() {
     const [orgOptions, setOrgOptions] = useState<DropdownOption[]>([])
     const [machineTypeOptions, setMachineTypeOptions] = useState<DropdownOption[]>([])
     const [specializationOptions, setSpecializationOptions] = useState<DropdownOption[]>([])
+    const [locationOptions, setLocationOptions] = useState<DropdownOption[]>([])
 
     // Track which row ids already exist in DB (to distinguish POST vs PUT on Save)
     const [savedRowIds, setSavedRowIds] = useState<Set<string>>(new Set())
@@ -78,10 +87,11 @@ export function useMachineData() {
     // ── 1. Fetch dropdown options on mount ────────────────────────────────────
     const fetchDropdownOptions = useCallback(async () => {
         try {
-            const [orgRes, machineTypeRes, specRes] = await Promise.all([
-                apiClient.get(API_ENDPOINTS.MASTER.ORGANISATION.GET_ALL),
-                apiClient.get(API_ENDPOINTS.MASTER.MACHINE_TYPE.GET_ALL),
-                apiClient.get(API_ENDPOINTS.MASTER.SPECIALIZATION.GET_ALL),
+            const [orgRes, machineTypeRes, specRes, locationRes] = await Promise.all([
+                getOrganisationsAPI(),
+                getMachineTypesAPI(),
+                getSpecializationsAPI(),
+                getLocationsAPI(),
             ])
 
             // Organisation  →  { id, org_name }
@@ -107,6 +117,14 @@ export function useMachineData() {
                     value: s.specialization,
                 }))
             )
+
+            // Location → { id, location_name }
+            setLocationOptions(
+                (locationRes.data?.data ?? []).map((location: any) => ({
+                    label: location.location_name,
+                    value: location.location_name,
+                }))
+            )
         } catch (err) {
             toast.error('Failed to load dropdown options')
             console.error('Dropdown fetch error:', err)
@@ -117,7 +135,7 @@ export function useMachineData() {
     const fetchMachines = useCallback(async () => {
         setLoading(true)
         try {
-            const res = await apiClient.get(API_ENDPOINTS.MACHINE_DATA.GET_ALL)
+            const res = await getAllMachinesAPI()
             const rows: MachineRow[] = (res.data?.data ?? []).map(mapApiToRow)
             setMachineData(rows)
             // All fetched rows already exist in DB
@@ -189,7 +207,7 @@ export function useMachineData() {
             try {
                 // const body = mapRowToBody(row)
                 const body = mapRowToBody(row, true)
-                const res = await apiClient.post(API_ENDPOINTS.MACHINE_DATA.CREATE, body)
+                const res = await createMachineAPI(body)
 
                 // Response: { message: "Machine created successfully", machine_code: "021" }
                 const machineCode: string = res.data?.machine_code ?? ''
@@ -220,7 +238,7 @@ export function useMachineData() {
                 const dbId = row.slNo  // slNo holds the DB id (set during fetchMachines)
                 // const body = mapRowToBody(row)
                 const body = mapRowToBody(row, false)
-                await apiClient.put(API_ENDPOINTS.MACHINE_DATA.UPDATE(dbId), body)
+                await updateMachineAPI(dbId, body)
 
                 toast.success('Machine updated successfully')
                 setEditableRowId(null)
@@ -248,7 +266,7 @@ export function useMachineData() {
         // Row exists in DB → call DELETE API
         try {
             const dbId = row.slNo   // slNo holds the DB id
-            await apiClient.delete(API_ENDPOINTS.MACHINE_DATA.DELETE(dbId))
+            await deleteMachineAPI(dbId)
             setMachineData((prev) => prev.filter((r) => r.id !== id))
             setSavedRowIds((prev) => { const s = new Set(prev); s.delete(id); return s })
             toast.success('Machine deleted successfully')
@@ -308,6 +326,7 @@ export function useMachineData() {
         orgOptions,
         machineTypeOptions,
         specializationOptions,
+        locationOptions,
 
         // Table state
         editableRowId,

@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { apiClient } from '../../../api/client'
-import { API_ENDPOINTS } from '../../../api/endpoints'
+import { getNotAttendedTicketsAPI } from '../../../api/ApiServices'
 import { NotAttendedTicket } from '../../../types/AssigningTicketsSection'
 import { NotAttendedDropdownOptions } from '../../../types/notAttendedTicket'
 
 
 export const useNotAttendedTickets = () => {
-    const [tickets, setTickets] = useState<  NotAttendedTicket[]>([])
+    const [tickets, setTickets] = useState<NotAttendedTicket[]>([])
     const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>( null)
+    const [error, setError] = useState<string | null>(null)
     const [dropdownOptions, setDropdownOptions] =
         useState<NotAttendedDropdownOptions>({
             locations: [],
@@ -22,7 +21,7 @@ export const useNotAttendedTickets = () => {
         try {
             setLoading(true)
             setError(null)
-            const response = await apiClient.get(API_ENDPOINTS.BREAKDOWN.NOT_ATTENDED)
+            const response = await getNotAttendedTicketsAPI()
             console.log('Not Attended API:', response.data)
             let apiData = []
             if (

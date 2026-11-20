@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { apiClient } from '../../../api/client'
-import { API_ENDPOINTS } from '../../../api/endpoints'
+import { getCompletedTicketsAPI } from '../../../api/ApiServices'
 import { CompletedTicket, CompletedTicketDropdownOptions } from '../../../types/completedTickets'
 
 export const useCompletedTickets = () => {
@@ -22,7 +21,7 @@ export const useCompletedTickets = () => {
         setLoading(true)
         setError(null)
 
-        const response = await apiClient.get(API_ENDPOINTS.BREAKDOWN.COMPLETED)
+        const response = await getCompletedTicketsAPI()
         console.log('Completed Tickets API Response:', response.data)
 
         let apiData = []

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { apiClient } from '../../../api/client'
+import { getPendingTicketsAPI } from '../../../api/ApiServices'
 import { PendingTicket } from '../../../types/AssigningTicketsSection'
-import { API_ENDPOINTS } from '../../../api/endpoints'
 import { PendingDropdownOptions } from '../../../types/pendingTicket'
 
 
@@ -20,7 +19,7 @@ export const usePendingTickets = () => {
         try {
             setLoading(true)
             setError(null)
-            const response = await apiClient.get(API_ENDPOINTS.BREAKDOWN.PENDING)
+            const response = await getPendingTicketsAPI()
             // console.log('API Response:', response.data)
             console.log('Pending Tickets API:', response.data)
             let apiData = []

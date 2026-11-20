@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apiClient } from '../../../api/client'
-import { API_ENDPOINTS } from '../../../api/endpoints'
+import { getDailyTPMAPI, getWeeklyTPMAPI, getMonthlyTPMAPI } from '../../../api/ApiServices'
 import { TPMMachine } from '../../../types/tpm'
 import { DropdownOption } from '../../../types/Dropdown'
 
@@ -10,13 +9,6 @@ export const useTPMMachines = (type: TPMType) => {
   const [locations, setLocations] = useState<DropdownOption[]>([])
   const [batches, setBatches] = useState<DropdownOption[]>([])
   const [loading, setLoading] = useState(false)
-
-  // 🔹 Endpoint mapping
-  const endpointMap = {
-    Daily: API_ENDPOINTS.TPM.DAILY,
-    Weekly: API_ENDPOINTS.TPM.WEEKLY,
-    Monthly: API_ENDPOINTS.TPM.MONTHLY,
-  }
 
   // 🔹 Format dropdown
   const formatDropdown = (set: Set<string>, allLabel: string): DropdownOption[] => [
@@ -34,7 +26,11 @@ export const useTPMMachines = (type: TPMType) => {
       try {
         setLoading(true)
 
-        const res = await apiClient.get(endpointMap[type])
+        const res = type === 'Daily'
+          ? await getDailyTPMAPI()
+          : type === 'Weekly'
+            ? await getWeeklyTPMAPI()
+            : await getMonthlyTPMAPI()
         const data = res.data?.data || []
 
         const machineMap: Record<string, any> = {}
