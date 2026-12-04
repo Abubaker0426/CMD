@@ -6,12 +6,13 @@ import { NotAttendedTicketsTable } from './tables/NotAttendedTickets'
 import { ReplacementTicketsTable } from './tables/ReplacementTicket'
 import { AssignTechnicianFromListModal } from './modals/AssignTechnicianFromListModal'
 import { CustomDropdown } from '../../custom/CustomDropdown'
-import { AssigningTicketsSectionProps } from '../../../types/AssigningTicketsSection'
+import { type AssigningTicketsSectionProps } from '../../../pages/breakdown/types/assigningTicketsSection'
 import { ProgressBar } from '../../ui/ProgressBar'
 
 export function AssigningTicketsSection({
   pendingTickets,
   pendingLoading,
+  pendingError,
   pendingDropdownOptions,
   pendingSelectedLocation,
   pendingSelectedBatch,
@@ -20,6 +21,7 @@ export function AssigningTicketsSection({
   // not attended
   notAttendedTickets,
   notAttendedLoading,
+  notAttendedError,
   notAttendedDropdownOptions,
   notAttendedSelectedLocation,
   notAttendedSelectedBatch,
@@ -40,10 +42,7 @@ export function AssigningTicketsSection({
   const [selectedTicketId, setSelectedTicketId] = useState('')
   const [selectedType, setSelectedType] = useState<'pending' | 'not_attended'>('pending')
 
-  const handleOpenAssignModal = (
-    ticketId: string,
-    type: 'pending' | 'not_attended'
-  ) => {
+  const handleOpenAssignModal = (ticketId: string, type: 'pending' | 'not_attended') => {
     setSelectedTicketId(ticketId)
     setSelectedType(type)
     setIsModalOpen(true)
@@ -69,7 +68,6 @@ export function AssigningTicketsSection({
     value: batch,
   }))
 
-
   return (
     <div className="space-y-4">
       {/* Pending Tickets */}
@@ -80,14 +78,12 @@ export function AssigningTicketsSection({
         countColor="bg-orange-100 text-orange-700"
         description="Tickets not assigned yet"
         emptyMessage="No pending tickets"
-        isEmpty={pendingTickets.length === 0}
+        isEmpty={false}
         defaultOpen={false}
         // reload
         onReload={onReloadPending}
         isReloading={pendingLoading}
         reloadTitle="Re-load"
-
-
       >
         {/* Pending Filters */}
         <div className="flex flex-wrap items-end gap-4 mb-4">
@@ -97,7 +93,7 @@ export function AssigningTicketsSection({
               value={pendingSelectedLocation}
               onValueChange={onPendingLocationChange}
               dummyOptions={pendingLocationOptions}
-              useDummyData={true}
+              useDummyData
               placeholder="All Locations"
               triggerClassName="w-44"
             />
@@ -108,20 +104,19 @@ export function AssigningTicketsSection({
               value={pendingSelectedBatch}
               onValueChange={onPendingBatchChange}
               dummyOptions={pendingBatchOptions}
-              useDummyData={true}
+              useDummyData
               placeholder="All Batches"
               triggerClassName="w-44"
             />
           </div>
         </div>
 
-        <ProgressBar loading={pendingLoading} />
+        <ProgressBar loading={pendingLoading ?? false} />
         <PendingTicketsTable
           tickets={pendingTickets}
           loading={pendingLoading}
-          onAssignClick={(ticketId) =>
-            handleOpenAssignModal(ticketId, 'pending')
-          }
+          emptyMessage={pendingError ? 'Unable to load pending tickets.' : 'No pending tickets'}
+          onAssignClick={(ticketId) => handleOpenAssignModal(ticketId, 'pending')}
         />
       </AccordionSection>
 
@@ -133,7 +128,7 @@ export function AssigningTicketsSection({
         countColor="bg-red-100 text-red-700"
         description="Not attended by technician"
         emptyMessage="No tickets"
-        isEmpty={notAttendedTickets.length === 0}
+        isEmpty={false}
         defaultOpen={false}
         // reload
         onReload={onReloadNotAttended}
@@ -148,7 +143,7 @@ export function AssigningTicketsSection({
               value={notAttendedSelectedLocation}
               onValueChange={onNotAttendedLocationChange}
               dummyOptions={notAttendedLocationOptions}
-              useDummyData={true}
+              useDummyData
               placeholder="All Locations"
               triggerClassName="w-44"
             />
@@ -159,20 +154,21 @@ export function AssigningTicketsSection({
               value={notAttendedSelectedBatch}
               onValueChange={onNotAttendedBatchChange}
               dummyOptions={notAttendedBatchOptions}
-              useDummyData={true}
+              useDummyData
               placeholder="All Batches"
               triggerClassName="w-44"
             />
           </div>
         </div>
 
-        <ProgressBar loading={notAttendedLoading} />
+        <ProgressBar loading={notAttendedLoading ?? false} />
         <NotAttendedTicketsTable
           tickets={notAttendedTickets}
           loading={notAttendedLoading}
-          onAssignClick={(ticketId) =>
-            handleOpenAssignModal(ticketId, 'not_attended')
+          emptyMessage={
+            notAttendedError ? 'Unable to load not attended tickets.' : 'No not attended tickets'
           }
+          onAssignClick={(ticketId) => handleOpenAssignModal(ticketId, 'not_attended')}
         />
       </AccordionSection>
 
@@ -184,7 +180,7 @@ export function AssigningTicketsSection({
         countColor="bg-indigo-100 text-indigo-700"
         description="Tickets awaiting machine replacement"
         emptyMessage="No replacement requests"
-        isEmpty={replacementTickets.length === 0}
+        isEmpty={false}
         defaultOpen={false}
         reloadTitle="Re-load"
       >

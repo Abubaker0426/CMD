@@ -1,8 +1,12 @@
 import React from 'react'
-import { Checkbox } from "../ui/checkbox";
-import { Pencil, Trash2 } from "lucide-react"
+import { Checkbox } from '../ui/checkbox'
+import { Pencil, Trash2 } from 'lucide-react'
 import { CustomDropdown } from './CustomDropdown'
-import { ColumnType, DropdownOption, CustomTableProps } from '../../types/customTable'
+import {
+  type ColumnType,
+  type DropdownOption,
+  type CustomTableProps,
+} from '../../types/customTable'
 import { FieldError } from '../ui/FieldError'
 
 export interface ColumnDef {
@@ -12,11 +16,11 @@ export interface ColumnDef {
   options?: DropdownOption[]
   placeholder?: string
   width?: string
-  render?: (value: any, row: any) => React.ReactNode
+  render?: (value: unknown, row: Record<string, unknown>) => React.ReactNode
   headerRender?: () => React.ReactNode
 }
 
-export default function CustomTable({
+export default function CustomTable<Row extends object>({
   data,
   columns,
   stickyHeaderOffset = 0,
@@ -28,12 +32,10 @@ export default function CustomTable({
   onDelete,
   onRowSelect,
   rowErrors = {},
-}: CustomTableProps) {
-
+}: CustomTableProps<Row>) {
   return (
     <div className="border border-gray-200 rounded-lg">
       <table className="w-full bg-white">
-
         {/* HEADER */}
         <thead>
           <tr className="bg-gray-50 border-b border-gray-200">
@@ -51,29 +53,35 @@ export default function CustomTable({
 
         {/* BODY */}
         <tbody>
-          {data.map((row) => {
-            const isEditable = editableRowId === row.id
+          {data.map((row, index) => {
+            const rowData = row as Record<string, unknown>
+            const rowId = String(
+              rowData.id ?? rowData.ticket_id ?? rowData.ticketId ?? rowData.sno ?? index
+            )
+            const isEditable = editableRowId === rowId
             return (
               <tr
-                key={row.id}
+                key={rowId}
                 className="border-b border-gray-200 hover:bg-gray-50 transition-colors"
               >
                 {columns.map((col) => (
                   <td key={col.key} className="px-4 py-3">
                     {/* CUSTOM RENDER */}
-                    {col.render ? col.render(row[col.key], row) : (
+                    {col.render ? (
+                      col.render(rowData[col.key], rowData)
+                    ) : (
                       <>
                         {/* CHECKBOX */}
                         {col.type === 'checkbox' && (
                           <Checkbox
-                            checked={selectedRows.includes(row.id)}
-                            onCheckedChange={(checked) => onRowSelect?.(row.id, checked as boolean)}
+                            checked={selectedRows.includes(rowId)}
+                            onCheckedChange={(checked) => onRowSelect?.(rowId, checked === true)}
                           />
                         )}
                         {/* TEXT */}
                         {col.type === 'text' && (
                           <span className="text-gray-700 text-sm">
-                            {row[col.key]}
+                            {String(rowData[col.key] ?? '')}
                           </span>
                         )}
 
@@ -81,23 +89,22 @@ export default function CustomTable({
                         {col.type === 'input' && (
                           <>
                             <input
-                              value={row[col.key] ?? ''}
+                              value={String(rowData[col.key] ?? '')}
                               disabled={!isEditable}
                               placeholder={col.placeholder ?? ''}
-                              onChange={(e) =>
-                                onFieldChange?.(row.id, col.key, e.target.value)
-                              }
-                              aria-invalid={Boolean(rowErrors[row.id]?.[col.key])}
-                              // i have add the constent width removed the w-full -> full because its getting small 
+                              onChange={(e) => onFieldChange?.(rowId, col.key, e.target.value)}
+                              aria-invalid={Boolean(rowErrors[rowId]?.[col.key])}
+                              // i have add the constent width removed the w-full -> full because its getting small
                               className={`w-32 px-3 py-1.5 text-sm border rounded-md
                               focus:outline-none focus:ring-2 focus:ring-blue-400
-                              ${rowErrors[row.id]?.[col.key] ? 'border-red-400' : 'border-gray-300'}
-                              ${!isEditable
+                              ${rowErrors[rowId]?.[col.key] ? 'border-red-400' : 'border-gray-300'}
+                              ${
+                                !isEditable
                                   ? 'bg-gray-50 text-gray-500 cursor-not-allowed'
                                   : 'bg-white text-gray-800'
-                                }`}
+                              }`}
                             />
-                            <FieldError message={rowErrors[row.id]?.[col.key]} />
+                            <FieldError message={rowErrors[rowId]?.[col.key]} />
                           </>
                         )}
 
@@ -105,20 +112,18 @@ export default function CustomTable({
 
                         {col.type === 'dropdown' && (
                           // <div className="w-40">
-                          <div style={{ width: '120px', }}>
+                          <div style={{ width: '120px' }}>
                             <CustomDropdown
-                              value={row[col.key] ?? ''}
-                              onValueChange={(value) =>
-                                onFieldChange?.(row.id, col.key, value)
-                              }
+                              value={String(rowData[col.key] ?? '')}
+                              onValueChange={(value) => onFieldChange?.(rowId, col.key, value)}
                               dummyOptions={col.options ?? []}
-                              useDummyData={true}
+                              useDummyData
                               contentZIndex={dropdownContentZIndex}
                               placeholder={col.placeholder ?? 'Select'}
-                              triggerClassName={`w-full${rowErrors[row.id]?.[col.key] ? ' border-red-400 ring-1 ring-red-400' : ''}`}
-                              disabled={!isEditable}   // ← this was already there, make sure your CustomDropdown respects it
+                              triggerClassName={`w-full${rowErrors[rowId]?.[col.key] ? ' border-red-400 ring-1 ring-red-400' : ''}`}
+                              disabled={!isEditable} // ← this was already there, make sure your CustomDropdown respects it
                             />
-                            <FieldError message={rowErrors[row.id]?.[col.key]} />
+                            <FieldError message={rowErrors[rowId]?.[col.key]} />
                           </div>
                         )}
 
@@ -126,14 +131,14 @@ export default function CustomTable({
                         {col.type === 'actions' && (
                           <div className="flex gap-3">
                             <button
-                              onClick={() => onEdit?.(row.id)}
+                              onClick={() => onEdit?.(rowId)}
                               className="text-gray-400 hover:text-blue-600 transition-colors"
                             >
                               <Pencil className="w-4 h-4" />
                             </button>
 
                             <button
-                              onClick={() => onDelete?.(row.id)}
+                              onClick={() => onDelete?.(rowId)}
                               className="text-gray-400 hover:text-red-600 transition-colors"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -148,7 +153,6 @@ export default function CustomTable({
             )
           })}
         </tbody>
-
       </table>
     </div>
   )

@@ -1,9 +1,33 @@
-import { useEffect, useState } from "react"
-import * as Dialog from "@radix-ui/react-dialog"
-import QRCode from "qrcode"
-import { X, Printer } from "lucide-react"
-import { MachineRow } from "../../types/machineData"
-import { toast } from "sonner"
+import { useEffect, useState } from 'react'
+import * as Dialog from '@radix-ui/react-dialog'
+import QRCode from 'qrcode'
+import { Printer, X } from 'lucide-react'
+import { type MachineRow } from '../../pages/cmd/types/machineData'
+import { CustomDropdown } from './CustomDropdown'
+import { Button } from '../ui/button'
+import { toast } from 'sonner'
+import ZebraBrowserPrintWrapper from 'zebra-browser-print-wrapper'
+
+interface ZebraPrinter {
+  name: string
+  deviceType: string
+  connection: string
+  uid: string
+  provider: string
+  manufacturer: string
+  version: number
+}
+
+interface QRLabel {
+  machine: MachineRow
+  qrCodeUrl: string
+  code: string
+}
+
+interface PrinterChoice {
+  key: string
+  device: ZebraPrinter
+}
 
 type Props = {
   open: boolean
@@ -12,203 +36,278 @@ type Props = {
   machineData: MachineRow[]
 }
 
-export default function PrintQRModal({
-  open,
-  onClose,
-  selectedRows,
-  machineData,
-}: Props) {
-  const [qrList, setQrList] = useState<
-    { machine: MachineRow; qrCodeUrl: string }[]
-  >([])
+const isZebraPrinter = (value: unknown): value is ZebraPrinter =>
+  typeof value === 'object' &&
+  value !== null &&
+  'name' in value &&
+  typeof value.name === 'string' &&
+  'deviceType' in value &&
+  typeof value.deviceType === 'string' &&
+  'connection' in value &&
+  typeof value.connection === 'string' &&
+  'uid' in value &&
+  typeof value.uid === 'string' &&
+  'provider' in value &&
+  typeof value.provider === 'string' &&
+  'manufacturer' in value &&
+  typeof value.manufacturer === 'string' &&
+  'version' in value &&
+  typeof value.version === 'number'
+
+const encodeZplField = (value: string) =>
+  Array.from(
+    new TextEncoder().encode(value),
+    (byte) => `\\${byte.toString(16).padStart(2, '0').toUpperCase()}`
+  ).join('')
+
+const buildZplLabel = (code: string) => {
+  const encodedCode = encodeZplField(code)
+
+  const labelWidth = 320
+  const qrTop = 12
+
+  const qrModuleCount = QRCode.create(code, {
+    errorCorrectionLevel: 'M',
+  }).modules.size
+
+  // Keep QR size controlled
+  const targetQRWidth = 260
+
+  const qrMagnification = Math.max(1, Math.floor(targetQRWidth / qrModuleCount))
+
+  const qrWidth = qrModuleCount * qrMagnification
+
+  // Center QR horizontally
+  const qrX = Math.round((labelWidth - qrWidth) / 2)
+
+  // Reduce gap between QR and text
+  const codeY = qrTop + qrWidth + 3
+
+  return [
+    '^XA',
+    '^CI28',
+    `^PW${labelWidth}`,
+    '^LL360',
+    '^LH0,0',
+    // Centered QR code
+    `^FO${qrX},${qrTop}^BQN,2,${qrMagnification}^FH\\^FDLA,${encodedCode}^FS`,
+    // Centered machine code
+    `^FO0,${codeY}^A0N,30,28^FB${labelWidth},1,0,C^FH\\^FD${encodedCode}^FS`,
+    '^PQ1,0,1,Y',
+    '^XZ',
+  ].join('')
+}
+
+export default function PrintQRModal({ open, onClose, selectedRows, machineData }: Props) {
+  const [qrList, setQrList] = useState<QRLabel[]>([])
+  const [printerChoices, setPrinterChoices] = useState<PrinterChoice[]>([])
+  const [selectedPrinterKey, setSelectedPrinterKey] = useState('')
+  const [printerLoading, setPrinterLoading] = useState(false)
+  const [printing, setPrinting] = useState(false)
+  const [browserPrint, setBrowserPrint] = useState<ZebraBrowserPrintWrapper | null>(null)
 
   useEffect(() => {
+    let active = true
+
     const generateQR = async () => {
       if (selectedRows.length === 0) {
-        toast.error("Please select at least one machine")
-        onClose()
+        setQrList([])
         return
       }
 
-      const selectedMachines = machineData.filter((m) =>
-        selectedRows.includes(m.id)
-      )
+      const selectedMachines = machineData.filter((machine) => selectedRows.includes(machine.id))
 
-      const list = await Promise.all(
+      const results = await Promise.all(
         selectedMachines.map(async (machine) => {
-          // ── FIX: fallback to mcId → slNo → machine id if barcode is empty ──
-          const qrValue =
-            machine.barcode?.trim()     ||
-            machine.mcId?.trim()        ||
-            machine.slNo?.trim()        ||
-            machine.id
-
-          let qrCodeUrl = ''
-          try {
-            qrCodeUrl = await QRCode.toDataURL(qrValue, { width: 120 })
-          } catch (err) {
-            console.error(`QR generation failed for machine ${machine.id}:`, err)
-          }
-
-          return { machine, qrCodeUrl }
+          const code =
+            machine.barcode?.trim() || machine.mcId?.trim() || machine.slNo?.trim() || machine.id
+          const qrCodeUrl = await QRCode.toDataURL(code, {
+            width: 200,
+            margin: 1,
+            errorCorrectionLevel: 'M',
+          })
+          return { machine, qrCodeUrl, code }
         })
       )
 
-      // Only keep entries where QR was generated successfully
-      const valid = list.filter((item) => item.qrCodeUrl !== '')
-      setQrList(valid)
-
-      if (valid.length === 0) {
-        toast.error("No valid QR codes could be generated")
-      } else {
-        toast.success(`${valid.length} QR label${valid.length !== 1 ? "s" : ""} ready`)
-      }
+      if (!active) return
+      setQrList(results)
     }
 
-    if (open) generateQR()
+    if (open) {
+      void generateQR().catch((error: unknown) => {
+        console.error('QR generation failed:', error)
+        toast.error('Failed to generate machine QR labels')
+      })
+    }
+
+    return () => {
+      active = false
+    }
   }, [open, selectedRows, machineData])
 
-  // ── Print fix: open a new window with ONLY the labels ──
-  const handlePrint = () => {
-    if (!qrList.length) {
-      toast.error("No labels to print yet")
+  useEffect(() => {
+    if (!open) return
+
+    let active = true
+    setPrinterLoading(true)
+    setPrinterChoices([])
+    setSelectedPrinterKey('')
+    setBrowserPrint(null)
+
+    const zebraBrowserPrint = new ZebraBrowserPrintWrapper()
+    void zebraBrowserPrint
+      .getAvailablePrinters()
+      .then((available: unknown) => {
+        if (available instanceof Error) {
+          throw available
+        }
+        if (!Array.isArray(available)) {
+          throw new Error('Zebra Browser Print returned an unexpected printer list')
+        }
+        const devices = available.filter(isZebraPrinter)
+        if (!active) return
+        const choices = devices.map((device, index) => ({
+          key: device.uid || `${device.name}-${index}`,
+          device,
+        }))
+        setPrinterChoices(choices)
+        setBrowserPrint(zebraBrowserPrint)
+        if (choices.length > 0) {
+          setSelectedPrinterKey(choices[0].key)
+        } else {
+          toast.error(
+            'Browser Print found no usable printers. Check the Zebra USB connection and printer setup.'
+          )
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        console.error('Zebra Browser Print initialization failed:', error)
+        const message =
+          error instanceof Error && error.message === 'No printers available'
+            ? 'Browser Print found no printers. Check the Zebra USB connection and printer setup.'
+            : 'Could not connect to Zebra Browser Print. Make sure its service is running.'
+        toast.error(message)
+      })
+      .finally(() => {
+        if (active) setPrinterLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [open])
+
+  const handlePrint = async () => {
+    if (qrList.length === 0) {
+      toast.error('No labels are ready to print')
       return
     }
 
-    const cards = qrList
-      .map(
-        ({ machine, qrCodeUrl }) => `
-        <div class="card">
-          <div class="left">
-            <img src="${qrCodeUrl}" width="90" height="90" />
-            <div class="barcode">${machine.barcode || machine.mcId || machine.slNo}</div>
-          </div>
-          <div class="right">
-            <div class="sino">SiNo : ${machine.slNo}</div>
-            <div class="row"><span>Org :</span> ${machine.organization ?? "—"}</div>
-            <div class="row"><span>M/C ID :</span> ${machine.mcId ?? "—"}</div>
-            <div class="row"><span>Name :</span> ${machine.mcName ?? "—"}</div>
-            <div class="row"><span>Spec :</span> ${machine.specialization ?? "—"}</div>
-            <div class="row"><span>Model :</span> ${machine.model ?? "—"}</div>
-            <div class="row"><span>Mfg :</span> ${machine.manufactured ?? "—"}</div>
-          </div>
-        </div>`
+    const printer = printerChoices.find((choice) => choice.key === selectedPrinterKey)?.device
+    if (!printer || !browserPrint) {
+      toast.error('Select an available Zebra printer')
+      return
+    }
+
+    setPrinting(true)
+    try {
+      browserPrint.setPrinter(printer)
+      const status = await browserPrint.checkPrinterStatus()
+      if (!status.isReadyToPrint) {
+        toast.error(status.errors || 'The selected printer is not ready')
+        return
+      }
+
+      const zpl = qrList.map(({ code }) => buildZplLabel(code)).join('')
+      await browserPrint.print(zpl)
+      toast.success(
+        `${qrList.length} 40 × 45 mm label${qrList.length === 1 ? '' : 's'} sent to ${printer.name}`
       )
-      .join("")
-
-    const win = window.open("", "_blank", "width=900,height=700")
-    if (!win) { toast.error("Pop-up blocked — please allow pop-ups"); return }
-
-    win.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="UTF-8" />
-          <title>Machine QR Labels</title>
-          <style>
-            * { box-sizing: border-box; margin: 0; padding: 0; }
-            body { font-family: Arial, sans-serif; padding: 16px; background: #fff; }
-            h2 { font-size: 15px; margin-bottom: 14px; border-bottom: 1px solid #ccc; padding-bottom: 6px; }
-            .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-            .card {
-              display: flex; align-items: flex-start; gap: 10px;
-              border: 1px solid #ccc; border-radius: 7px;
-              padding: 10px; background: #fff;
-              break-inside: avoid; page-break-inside: avoid;
-            }
-            .left { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
-            .left img { display: block; }
-            .barcode { font-size: 8px; color: #555; margin-top: 4px; word-break: break-all; text-align: center; max-width: 90px; }
-            .right { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #111; }
-            .sino { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
-            .row span { font-weight: 600; }
-            @media print {
-              body { padding: 8px; }
-              h2 { margin-bottom: 10px; }
-            }
-          </style>
-        </head>
-        <body>
-          <h2>Machine QR Labels</h2>
-          <div class="grid">${cards}</div>
-          <script>
-            window.onload = function () {
-              window.print();
-              window.onafterprint = function () { window.close(); };
-            };
-          </script>
-        </body>
-      </html>
-    `)
-    win.document.close()
-    toast.success("Print dialog opened")
+    } catch (error) {
+      console.error('ZPL print failed:', error)
+      toast.error(
+        'Could not send labels to the printer. Check Browser Print and the USB connection.'
+      )
+    } finally {
+      setPrinting(false)
+    }
   }
 
+  const printerOptions = printerChoices.map(({ key, device }) => ({
+    label: device.name,
+    value: key,
+  }))
+
   return (
-    <Dialog.Root open={open} onOpenChange={onClose}>
+    <Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <Dialog.Portal>
-
-        {/* Overlay */}
-        <Dialog.Overlay className="fixed inset-0 bg-black/60 print:hidden" style={{ zIndex: 9998 }} />
-
+        <Dialog.Overlay className="fixed inset-0 bg-black/60" style={{ zIndex: 9998 }} />
         <Dialog.Content
-          className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-xl shadow-xl flex flex-col p-4"
-          style={{ width: "min(950px, 95vw)", height: "85vh", zIndex: 9999 }}
+          className="fixed left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl bg-white p-4 shadow-xl"
+          style={{ width: 'min(950px, 95vw)', height: '85vh', zIndex: 9999 }}
         >
-          {/* Header */}
-          <div className="flex justify-between items-center px-5 py-4 border-b flex-shrink-0">
-            <Dialog.Title className="text-lg font-semibold">
-              Machine QR Labels
-            </Dialog.Title>
+          <div className="flex flex-shrink-0 items-center justify-between border-b px-5 py-4">
+            <Dialog.Title className="text-lg font-semibold">40 × 45 mm Machine Labels</Dialog.Title>
             <Dialog.Close asChild>
-              <button className="hover:text-red-500">
+              <button type="button" className="hover:text-red-500" aria-label="Close">
                 <X size={20} />
               </button>
             </Dialog.Close>
           </div>
 
-          {/* Print button */}
-          <div className="flex justify-end px-5 py-3 border-b flex-shrink-0">
-            <button
-              onClick={handlePrint}
-              className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm"
+          <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-3 border-b px-5 py-3">
+            {printerChoices.length > 1 && (
+              <div className="w-64">
+                <CustomDropdown
+                  value={selectedPrinterKey}
+                  onValueChange={setSelectedPrinterKey}
+                  dummyOptions={printerOptions}
+                  useDummyData
+                  placeholder="Select printer"
+                  disabled={printing}
+                />
+              </div>
+            )}
+            <Button
+              type="button"
+              onClick={() => void handlePrint()}
+              disabled={
+                printerLoading || printing || qrList.length === 0 || printerChoices.length === 0
+              }
+              className="bg-purple-600 text-white hover:bg-purple-700"
             >
               <Printer size={16} />
-              Print Labels
-            </button>
+              {printing ? 'Sending...' : 'Print Labels'}
+            </Button>
           </div>
 
-          {/* Scrollable label area */}
-          <div className="flex-1 overflow-y-auto p-2">
-            <div className="grid grid-cols-3 gap-2">
-              {qrList.map(({ machine, qrCodeUrl }) => (
+          <div className="flex-1 overflow-y-auto p-4">
+            {printerChoices.length === 0 && !printerLoading && (
+              <p className="mb-4 rounded bg-amber-50 p-3 text-sm text-amber-800">
+                Direct USB printing needs the Zebra Browser Print service installed and running on
+                this PC.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              {qrList.map(({ machine, qrCodeUrl, code }) => (
                 <div
                   key={machine.id}
-                  className="border rounded-lg py-3 bg-white shadow-sm flex gap-3 items-start"
+                  className="flex h-[45mm] w-[40mm] flex-col items-center justify-start border border-gray-300 bg-white"
                 >
-                  {/* QR left */}
-                  <div className="flex-shrink-0 flex flex-col items-center">
-                    <img src={qrCodeUrl} alt="QR" className="w-[90px] h-[90px]" />
-                    <div className="text-[9px] text-gray-500 font-mono mt-1 text-center break-all max-w-[90px]">
-                      {machine.barcode || machine.mcId || machine.slNo}
-                    </div>
-                  </div>
-
-                  {/* Details right */}
-                  <div className="text-xs space-y-1">
-                    <div><span className="font-semibold">M/C ID:</span> {machine.mcId}</div>
-                    <div><span className="font-semibold">M/C Desc:</span> {machine.mcName}</div>
-                    <div><span className="font-semibold">M/C Model:</span> {machine.model}</div>
-                    <div><span className="font-semibold">M/C SLNo:</span> {machine.slNo}</div>
-                    <div><span className="font-semibold">M/C Spec:</span> {machine.specialization}</div>
-                    <div><span className="font-semibold">M/C Mfg:</span> {machine.manufactured}</div>
-                    <div><span className="font-semibold">Organization:</span> {machine.organization}</div>
+                  <img
+                    src={qrCodeUrl}
+                    alt={`QR code for ${code}`}
+                    className="mt-[2mm] h-[36mm] w-[36mm]"
+                  />
+                  <div className="mt-[0.5mm] max-w-full overflow-hidden text-center font-mono text-[18px] font-bold leading-tight">
+                    {code}
                   </div>
                 </div>
               ))}
             </div>
           </div>
-
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

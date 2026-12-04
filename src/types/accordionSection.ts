@@ -1,4 +1,4 @@
-import { ReactNode } from 'react'
+import { type ReactNode } from 'react'
 export interface AccordionSectionProps {
   icon: ReactNode
   title: string
@@ -10,4 +10,8 @@ export interface AccordionSectionProps {
   defaultOpen?: boolean
   children: ReactNode
   onToggle?: (isOpen: boolean) => void
+  // re-load
+  onReload?: () => void | Promise<void>
+  isReloading?: boolean
+  reloadTitle: string
 }

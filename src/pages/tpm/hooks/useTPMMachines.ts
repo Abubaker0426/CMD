@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react'
 import { getDailyTPMAPI, getWeeklyTPMAPI, getMonthlyTPMAPI } from '../../../api/ApiServices'
-import { TPMMachine } from '../../../types/tpm'
-import { DropdownOption } from '../../../types/Dropdown'
+import { type MachineMapEntry, type TPMType, type TPMMachine } from '../types/tpm'
+import { type DropdownOption } from '../../../types/dropdown'
+import { toast } from 'sonner'
+import { getErrorMessage } from '../../../utils/masterHelpers'
+import { getApiList, toApiNumber } from '../../../api/apiTypes'
 
-type TPMType = 'Daily' | 'Weekly' | 'Monthly'
+const toFiniteNumber = (value: number | string | null | undefined) => {
+  const number = Number(value ?? 0)
+  return Number.isFinite(number) ? number : 0
+}
+
 export const useTPMMachines = (type: TPMType) => {
   const [machines, setMachines] = useState<TPMMachine[]>([])
   const [locations, setLocations] = useState<DropdownOption[]>([])
   const [batches, setBatches] = useState<DropdownOption[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   // 🔹 Format dropdown
   const formatDropdown = (set: Set<string>, allLabel: string): DropdownOption[] => [
@@ -22,25 +30,28 @@ export const useTPMMachines = (type: TPMType) => {
   ]
 
   useEffect(() => {
+    let active = true
     const fetchData = async () => {
       try {
         setLoading(true)
+        setError(null)
 
-        const res = type === 'Daily'
-          ? await getDailyTPMAPI()
-          : type === 'Weekly'
-            ? await getWeeklyTPMAPI()
-            : await getMonthlyTPMAPI()
-        const data = res.data?.data || []
+        const res =
+          type === 'Daily'
+            ? await getDailyTPMAPI()
+            : type === 'Weekly'
+              ? await getWeeklyTPMAPI()
+              : await getMonthlyTPMAPI()
+        if (!active) return
+        const data = getApiList(res.data)
 
-        const machineMap: Record<string, any> = {}
+        const machineMap: Record<string, MachineMapEntry> = {}
         const locationSet = new Set<string>()
         const batchSet = new Set<string>()
 
-        data.forEach((item: any) => {
+        data.forEach((item) => {
           const id = String(item.machine_id)
 
-          // 🔹 collect dropdown
           if (item.location_name) locationSet.add(item.location_name)
           if (item.batch_id) batchSet.add(item.batch_id)
 
@@ -49,18 +60,18 @@ export const useTPMMachines = (type: TPMType) => {
             machineMap[id] = {
               id,
               machineId: id,
-              machineName: item.machine_name || '',
-              location: item.location_name || '',
-              line: item.batch_id || 'N/A',
-              lastScanTime: item.last_maintenance_date || '',
+              machineName: item.machine_name ?? '',
+              location: item.location_name ?? '',
+              line: item.batch_id ?? 'N/A',
+              lastScanTime: item.last_maintenance_date ?? '',
               scheduleType: type,
               model: '',
               make: '',
               total: 0,
               completed: 0,
               tasks: [], // 🔥 important for popup
-              remarks: item.remarks || '',
-              performed_by: item.performed_by || '',
+              remarks: item.remarks ?? '',
+              performed_by: toApiNumber(item.performed_by),
             }
           }
 
@@ -72,21 +83,18 @@ export const useTPMMachines = (type: TPMType) => {
 
           // 🔥 push task for popup
           machineMap[id].tasks.push({
-            taskName: item.task_name,
-            tasks_completed: item.tasks_completed,
-            estimatedTime: item.estimated_seconds || 0,
-            actualTime: item.time_taken_seconds || 0,
-            actualDateTime: item.performed_at, // this is not same time as the last san 
-            efficiency: item.efficiency,
-            status:
-              item.status === 'COMPLETED'
-                ? 'On-Time'
-                : 'Delayed',
+            taskName: item.task_name ?? '',
+            tasks_completed: toFiniteNumber(item.tasks_completed),
+            estimatedTime: toFiniteNumber(item.estimated_seconds),
+            actualTime: toFiniteNumber(item.time_taken_seconds),
+            actualDateTime: item.performed_at ?? '',
+            efficiency: toFiniteNumber(item.efficiency),
+            status: item.status === 'COMPLETED' ? 'On-Time' : 'Delayed',
           })
         })
 
         // 🔹 final machines
-        const mappedMachines: TPMMachine[] = Object.values(machineMap).map((m: any) => ({
+        const mappedMachines: TPMMachine[] = Object.values(machineMap).map((m) => ({
           id: m.id,
           machineId: m.machineId,
           machineName: m.machineName,
@@ -96,31 +104,33 @@ export const useTPMMachines = (type: TPMType) => {
           scheduleType: m.scheduleType,
           model: m.model,
           make: m.make,
-          pmStatus:
-            m.completed === m.total
-              ? 'Completed'
-              : m.completed > 0
-                ? 'Pending'
-                : 'Overdue',
-          tasks: m.tasks, // 🔥 for popup
-          // batch: m.line,
-          // status: m.pmStatus,
+          pmStatus: m.completed === m.total ? 'Completed' : m.completed > 0 ? 'Pending' : 'Overdue',
+          tasks: m.tasks,
           remarks: m.remarks,
-          performed_by: m.performed_by,
+          performed_by: toApiNumber(m.performed_by),
         }))
 
         setMachines(mappedMachines)
         setLocations(formatDropdown(locationSet, 'All Locations'))
         setBatches(formatDropdown(batchSet, 'All Batchs'))
-
       } catch (error) {
+        if (!active) return
         console.error(`${type} TPM API error:`, error)
+        const message = getErrorMessage(error, `Failed to load ${type.toLowerCase()} TPM schedule`)
+        setMachines([])
+        setLocations([])
+        setBatches([])
+        setError(message)
+        toast.error(message)
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
     fetchData()
+    return () => {
+      active = false
+    }
   }, [type])
 
   return {
@@ -128,5 +138,6 @@ export const useTPMMachines = (type: TPMType) => {
     locations,
     batches,
     loading,
+    error,
   }
 }

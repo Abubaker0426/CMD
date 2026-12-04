@@ -10,12 +10,12 @@ export interface ColumnDef {
   options?: DropdownOption[]
   placeholder?: string
   width?: string
-  render?: (value: any, row: any) => React.ReactNode
+  render?: (value: unknown, row: Record<string, unknown>) => React.ReactNode
   headerRender?: () => React.ReactNode
 }
 
-export interface CustomTableProps {
-  data: any[]
+export interface CustomTableProps<Row extends object = object> {
+  data: Row[]
   columns: ColumnDef[]
   stickyHeaderOffset?: number
   dropdownContentZIndex?: number

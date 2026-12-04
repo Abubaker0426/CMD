@@ -1,16 +1,21 @@
-import CustomTable, { ColumnDef } from '../../../custom/CustomTable'
-import { getNotAttendedColumns } from '../../../../constants/tableColumns/BreakdownColums'
+import CustomTable from '../../../custom/CustomTable'
+import { getNotAttendedColumns } from './BreakdownColums'
 import { TableStateWrapper } from '../../../custom/TableStateWrapper'
-import { NotAttendedTicket, NotAttendedTicketsTableProps } from '../../../../types/notAttendedTicket'
+import { type NotAttendedTicketsTableProps } from '../../../../pages/breakdown/types/notAttendedTicket'
 
-export function NotAttendedTicketsTable({ tickets, loading = false, onAssignClick, }: NotAttendedTicketsTableProps) {
+export function NotAttendedTicketsTable({
+  tickets,
+  loading = false,
+  emptyMessage = 'No not attended tickets',
+  onAssignClick,
+}: NotAttendedTicketsTableProps) {
   const columns = getNotAttendedColumns(onAssignClick)
   return (
     <>
       <TableStateWrapper
         loading={loading}
         isEmpty={tickets.length === 0}
-        emptyMessage="No not attended tickets"
+        emptyMessage={emptyMessage}
         loadingMessage="Loading not attended tickets..."
       >
         <CustomTable
@@ -20,7 +25,7 @@ export function NotAttendedTicketsTable({ tickets, loading = false, onAssignClic
           }))}
           columns={columns}
         />
-      </TableStateWrapper >
+      </TableStateWrapper>
     </>
   )
 }

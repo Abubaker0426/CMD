@@ -1,50 +1,60 @@
-import React, { useState } from 'react'
-import { Routes, Route, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { Toaster } from '../components/ui/sonner'
 import { toast } from 'sonner'
 import { Sidebar } from '../components/layouts/Sidebar'
-// screens
 import CMDMachinesScreen from '../pages/cmd/CMDMachines'
 import BreakdownScreen from '../pages/breakdown/BreakdownScreen'
 import TPMScreen from '../pages/tpm/TPMScreen'
-// auth screen 
 import { Login } from '../pages/AuthScreen/Login'
-import { ForgotPassword } from '../pages/AuthScreen/ForgotPassword'
-import { ResetPassword } from '../pages/AuthScreen/ResetPassword'
+import ProtectedRoute from './ProtectedRoute'
 import { useAuth } from '../context/AuthContext'
 
-
-const AppNavigation = () => {
+function DashboardLayout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true)
+  const { logout } = useAuth()
   const navigate = useNavigate()
-const { isAuthenticated, logout } = useAuth()
+
   const handleLogout = () => {
-  logout()
-  navigate('/')
-  toast.success('Logged out successfully')
-}
-  if (!isAuthenticated) {
-  return <Login />
-}
+    logout()
+    navigate('/login', { replace: true })
+    toast.success('Logged out successfully')
+  }
+
   return (
     <div className="min-h-screen bg-white flex">
-      <Toaster />
       <Sidebar
         onLogout={handleLogout}
         isCollapsed={isSidebarCollapsed}
         setIsCollapsed={setIsSidebarCollapsed}
       />
-      <div className={`flex-1 transition-all duration-300 ${isSidebarCollapsed ? 'ml-20' : 'ml-64'}`}>
+      <div
+        className={`flex-1 transition-all duration-300 ${isSidebarCollapsed ? 'ml-20' : 'ml-64'}`}
+      >
         <Routes>
           <Route path="/" element={<CMDMachinesScreen />} />
           <Route path="/breakdown-details" element={<BreakdownScreen />} />
           <Route path="/tpm-details" element={<TPMScreen />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
     </div>
   )
 }
 
-export default AppNavigation
+export default function AppNavigation() {
+  const { isAuthenticated } = useAuth()
+
+  return (
+    <>
+      <Toaster />
+      <Routes>
+        <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <Login />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/*" element={<DashboardLayout />} />
+        </Route>
+        <Route path="*" element={<Navigate to={isAuthenticated ? '/' : '/login'} replace />} />
+      </Routes>
+    </>
+  )
+}

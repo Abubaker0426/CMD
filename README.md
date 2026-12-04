@@ -139,3 +139,15 @@ the good approach  of big MNC companys
 │      Data Access    │ ← Your API routes
 │        Layer        │
 └─────────────────────┘
+
+
+
+
+<!-- 
+npx tsc --noEmit
+npm run typecheck     # type-check only — no output files, fast feedback
+npm run lint          # check src/ — fails on any warning
+npm run lint:fix      # auto-fix what can be fixed
+npm run format        # format all src/**/*.{ts,tsx,css}
+npm run format:check  # check formatting without writing (good for CI) 
+-->

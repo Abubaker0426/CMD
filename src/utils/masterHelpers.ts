@@ -1,3 +1,9 @@
+import type { MasterApiField, MasterApiPayload, MasterApiRow } from '../api/apiTypes'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
 // Reusable helper functions for master data operations
 
 /**
@@ -7,12 +13,12 @@
  * @returns Mapped items with slNo
  */
 export function mapFromApi<T extends { id: string; slNo: string }>(
-  items: any[],
-  fieldMap: Record<string, string>
+  items: MasterApiRow[],
+  fieldMap: Record<string, MasterApiField>
 ): T[] {
   return items.map((item, index) => {
-    const row: any = {
-      id: String(item.id),
+    const row: Record<string, unknown> = {
+      id: String(item.id ?? ''),
       slNo: String(index + 1),
     }
 
@@ -20,8 +26,7 @@ export function mapFromApi<T extends { id: string; slNo: string }>(
     Object.entries(fieldMap).forEach(([frontendKey, backendKey]) => {
       const value = item[backendKey]
 
-      row[frontendKey] =
-        typeof value === 'number' ? String(value) : value ?? ''
+      row[frontendKey] = value == null ? '' : String(value)
     })
 
     return row as T
@@ -35,14 +40,29 @@ export function mapFromApi<T extends { id: string; slNo: string }>(
  * @returns API payload object
  */
 export function mapToPayload(
-  row: Record<string, any>,
-  fieldMap: Record<string, string>
-): Record<string, any> {
-  const payload: Record<string, any> = {}
+  row: object,
+  fieldMap: Record<string, MasterApiField>,
+  transforms?: Record<string, (v: string) => string>
+): MasterApiPayload {
+  const payload: MasterApiPayload = {}
+  const rowValues = new Map<string, unknown>(Object.entries(row))
 
-  // Map each frontend key to backend key
   Object.entries(fieldMap).forEach(([frontendKey, backendKey]) => {
-    payload[backendKey] = row[frontendKey]
+    const value = rowValues.get(frontendKey)
+    const transform = transforms?.[frontendKey]
+    if (transform && typeof value !== 'string') {
+      throw new TypeError(`Expected a string for transformed field "${frontendKey}"`)
+    }
+    if (
+      value === null ||
+      typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean'
+    ) {
+      payload[backendKey] = typeof value === 'string' && transform ? transform(value) : value
+    } else if (value !== undefined) {
+      throw new TypeError(`Unsupported API payload value for field "${frontendKey}"`)
+    }
   })
 
   return payload
@@ -54,22 +74,22 @@ export function mapToPayload(
  * @param fallback - Fallback message if no backend message
  * @returns Error message string
  */
-export function getErrorMessage(error: any, fallback: string = 'Operation failed'): string {
-  // Try to get backend message
-  if (error?.response?.data?.message) {
-    return error.response.data.message
+export function getErrorMessage(error: unknown, fallback: string = 'Operation failed'): string {
+  if (isRecord(error)) {
+    const err = error
+    const response = err.response
+    const responseData = isRecord(response) ? response.data : undefined
+    const message = isRecord(responseData) ? responseData.message : undefined
+    if (typeof message === 'string' && message.trim()) {
+      return message
+    }
+    if (err.code === 'ECONNABORTED') {
+      return 'Request timeout. Please try again.'
+    }
   }
 
-  // Network error
-  if (error?.message === 'Network Error') {
+  if (error instanceof Error && error.message === 'Network Error') {
     return 'Network error. Please check your connection.'
   }
-
-  // Timeout error
-  if (error?.code === 'ECONNABORTED') {
-    return 'Request timeout. Please try again.'
-  }
-
-  // Fallback
   return fallback
 }

@@ -1,5 +1,4 @@
-import { MasterConfig } from '../types/masterCreation'
-import { API_ENDPOINTS } from '../api/endpoints'
+import { type MasterConfig } from '../pages/cmd/types/masterCreation'
 
 export type MasterType =
   | 'mc-type'
@@ -13,10 +12,8 @@ export type MasterType =
   | 'tasks'
 
 export const masterConfigs: Record<MasterType, MasterConfig> = {
-
   'mc-type': {
     title: 'M/C Type',
-    apiConfig: API_ENDPOINTS.MASTER.MACHINE_TYPE,
     // { frontendKey: 'backendKey' }
     fieldMap: { mcType: 'type_name' },
     columns: [{ key: 'mcType', label: 'M/C Type', editable: true }],
@@ -27,7 +24,6 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
 
   'mc-make': {
     title: 'M/C Make',
-    apiConfig: API_ENDPOINTS.MASTER.MACHINE_MAKE,
     fieldMap: { mcMake: 'make_name' },
     columns: [{ key: 'mcMake', label: 'M/C Make', editable: true }],
     initialData: [],
@@ -37,7 +33,6 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
 
   organisation: {
     title: 'Organisation',
-    apiConfig: API_ENDPOINTS.MASTER.ORGANISATION,
     fieldMap: { organisation: 'org_name' },
     columns: [{ key: 'organisation', label: 'Organisation', editable: true }],
     initialData: [],
@@ -47,7 +42,6 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
 
   location: {
     title: 'Location',
-    apiConfig: API_ENDPOINTS.MASTER.LOCATION,
     fieldMap: { location: 'location_name' },
     columns: [{ key: 'location', label: 'Location', editable: true }],
     initialData: [],
@@ -57,7 +51,6 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
 
   specialization: {
     title: 'Specialization',
-    apiConfig: API_ENDPOINTS.MASTER.SPECIALIZATION,
     fieldMap: { specialization: 'specialization' },
     columns: [{ key: 'specialization', label: 'Specialization', editable: true }],
     initialData: [],
@@ -67,7 +60,6 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
 
   details: {
     title: 'Details',
-    apiConfig: API_ENDPOINTS.MASTER.DETAILS,
     fieldMap: { details: 'details' },
     columns: [{ key: 'details', label: 'Details', editable: true }],
     initialData: [],
@@ -77,7 +69,6 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
 
   reason: {
     title: 'Reason',
-    apiConfig: API_ENDPOINTS.MASTER.REASON,
     fieldMap: { reason: 'reason' },
     columns: [{ key: 'reason', label: 'Reason', editable: true }],
     initialData: [],
@@ -85,11 +76,9 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
     getNewRow: () => ({ id: 'new-' + Date.now(), slNo: '', reason: '' }),
   },
 
-  // Tasks 
+  // Tasks
   tasks: {
     title: 'Tasks',
-    apiConfig: API_ENDPOINTS.MASTER.TASKS,
-
     // frontend → backend
     fieldMap: {
       maintenanceType: 'maintenance_type',
@@ -99,18 +88,39 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
     },
 
     columns: [
-      { key: 'maintenanceType', label: 'Maintenance Type', editable: true },
+      {
+        key: 'maintenanceType',
+        label: 'Maintenance Type',
+        editable: true,
+        type: 'select',
+        options: [
+          { label: 'DAILY', value: 'DAILY' },
+          { label: 'WEEKLY', value: 'WEEKLY' },
+          { label: 'MONTHLY', value: 'MONTHLY' },
+        ],
+      },
       { key: 'taskName', label: 'Task Name', editable: true },
       { key: 'estimatedSeconds', label: 'Estimated Seconds', editable: true },
-      { key: 'status', label: 'Status', editable: true },
+      {
+        key: 'status',
+        label: 'Status',
+        editable: true,
+        type: 'select',
+        options: [
+          { label: 'ACTIVE', value: 'ACTIVE' },
+          { label: 'INACTIVE', value: 'INACTIVE' },
+        ],
+      },
     ],
 
     initialData: [],
 
-    actions: [
-      { type: 'edit' },
-      { type: 'delete' }
-    ],
+    actions: [{ type: 'edit' }, { type: 'delete' }],
+
+    transforms: {
+      maintenanceType: (v: string) => v.toUpperCase(),
+      status: (v: string) => v.toUpperCase(),
+    },
 
     getNewRow: () => ({
       id: 'new-' + Date.now(),
@@ -121,18 +131,10 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
       status: '',
     }),
   },
-
-  // user --- details 
+  // user --- details
 
   users: {
     title: 'Users',
-    apiConfig: {
-      GET_ALL: API_ENDPOINTS.MASTER.USER.GET_ALL,
-      CREATE: API_ENDPOINTS.MASTER.USER.CREATE,
-      UPDATE: API_ENDPOINTS.MASTER.USER.UPDATE,
-      // DELETE: API_ENDPOINTS.MASTER.USER.DELETE,
-      LOGOUT: API_ENDPOINTS.MASTER.USER.LOGOUT,
-    },
     // GET: frontend ← backend (password_hash is what backend returns)
     fieldMap: {
       user: 'name',
@@ -166,17 +168,45 @@ export const masterConfigs: Record<MasterType, MasterConfig> = {
       { key: 'username', label: 'Username', editable: true },
       { key: 'password', label: 'Password', editable: true },
       { key: 'contact', label: 'Contact', editable: true },
-      { key: 'designation', label: 'Designation', editable: true },
-      { key: 'location', label: 'Location', editable: true },
-      { key: 'userType', label: 'User Type', editable: true },
+      {
+        key: 'designation',
+        label: 'Designation',
+        editable: true,
+        type: 'select',
+        options: [
+          { label: 'Factory Technician', value: 'Factory Technician' },
+          { label: 'Outside Technician', value: 'Outside Technician' },
+          { label: 'Factory Technician Head', value: 'Factory Technician Head' },
+          { label: 'Maintenance Person', value: 'Maintenance Person' },
+          { label: 'CMD Head', value: 'CMD Head' },
+        ],
+      },
+      { key: 'location', label: 'Location', editable: true, type: 'select' },
+      {
+        key: 'userType',
+        label: 'User Type',
+        editable: true,
+        type: 'select',
+        // dymmy data
+        options: [
+          { label: 'ADMIN', value: 'ADMIN' },
+          { label: 'MANAGER', value: 'MANAGER' },
+          { label: 'USER', value: 'USER' },
+        ],
+      },
     ],
     initialData: [],
     actions: [{ type: 'edit' }, { type: 'logout' }],
     getNewRow: () => ({
       id: 'new-' + Date.now(),
       slNo: '',
-      user: '', username: '', password: '', contact: '', designation: '', location: '', userType: '',
+      user: '',
+      username: '',
+      password: '',
+      contact: '',
+      designation: '',
+      location: '',
+      userType: '',
     }),
   },
-
 }

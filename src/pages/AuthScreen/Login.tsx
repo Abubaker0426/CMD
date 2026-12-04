@@ -1,52 +1,53 @@
-import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
+import { useState, type FormEvent } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
-import { FieldError } from '../../components/ui/FieldError';
-import { useLogin } from './hooks/useLogin';
-import { useAuth } from '../../context/AuthContext';
-import { validateFields, required } from '../../utils/formValidation';
+import { Button } from '../../components/ui/button'
+import { Input } from '../../components/ui/input'
+import { FieldError } from '../../components/ui/FieldError'
+import { useLogin } from './hooks/useLogin'
+import { useAuth } from '../../context/AuthContext'
+import { validateFields, required } from '../../utils/formValidation'
+import { getErrorMessage } from '../../utils/masterHelpers'
 
 export function Login() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({})
 
-  const { login: authenticate, loading } = useLogin();
-  const { login: setAuth } = useAuth();
-  const navigate = useNavigate();
+  const { login: authenticate, loading } = useLogin()
+  const { login: setAuth } = useAuth()
+  const navigate = useNavigate()
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+    event.preventDefault()
 
-    const normalizedUsername = username.trim();
+    const normalizedUsername = username.trim()
 
-    const usernameError = validateFields(normalizedUsername, [required('Username is required')]);
-    const passwordError = validateFields(password, [required('Password is required')]);
+    const usernameError = validateFields(normalizedUsername, [required('Username is required')])
+    const passwordError = validateFields(password, [required('Password is required')])
 
     if (usernameError || passwordError) {
-      setFieldErrors({ username: usernameError ?? undefined, password: passwordError ?? undefined });
-      return;
+      setFieldErrors({ username: usernameError ?? undefined, password: passwordError ?? undefined })
+      return
     }
 
-    setFieldErrors({});
+    setFieldErrors({})
 
     try {
-      const response = await authenticate(normalizedUsername, password);
+      const response = await authenticate(normalizedUsername, password)
 
-      setAuth(response.user);
+      setAuth(response.user)
 
-      toast.success(response.message ?? 'Login successful');
+      toast.success(response.message ?? 'Login successful')
 
-      navigate('/', { replace: true });
-    } catch {
-      toast.error('Invalid username or password.');
+      navigate('/', { replace: true })
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Login failed. Please try again.'))
     }
-  };
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-blue-100 px-4">
@@ -69,22 +70,15 @@ export function Login() {
             </svg>
           </div>
 
-          <h1 className="text-xl font-semibold text-gray-900">
-            CMD Dashboard
-          </h1>
+          <h1 className="text-xl font-semibold text-gray-900">CMD Dashboard</h1>
 
-          <p className="mt-2 text-sm text-gray-500">
-            Sign in to access your dashboard
-          </p>
+          <p className="mt-2 text-sm text-gray-500">Sign in to access your dashboard</p>
         </header>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Username */}
           <div className="space-y-2">
-            <label
-              htmlFor="username"
-              className="block text-sm font-medium text-gray-700"
-            >
+            <label htmlFor="username" className="block text-sm font-medium text-gray-700">
               Username
             </label>
 
@@ -96,8 +90,9 @@ export function Login() {
               placeholder="Enter your username"
               value={username}
               onChange={(event) => {
-                setUsername(event.target.value);
-                if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                setUsername(event.target.value)
+                if (fieldErrors.username)
+                  setFieldErrors((prev) => ({ ...prev, username: undefined }))
               }}
               disabled={loading}
               aria-invalid={Boolean(fieldErrors.username)}
@@ -107,10 +102,7 @@ export function Login() {
 
           {/* Password */}
           <div className="space-y-2">
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-gray-700"
-            >
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
               Password
             </label>
 
@@ -123,8 +115,9 @@ export function Login() {
                 placeholder="Enter your password"
                 value={password}
                 onChange={(event) => {
-                  setPassword(event.target.value);
-                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                  setPassword(event.target.value)
+                  if (fieldErrors.password)
+                    setFieldErrors((prev) => ({ ...prev, password: undefined }))
                 }}
                 disabled={loading}
                 aria-invalid={Boolean(fieldErrors.password)}
@@ -147,16 +140,12 @@ export function Login() {
 
           {/* Submit */}
           <div className="pt-2">
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={loading}
-            >
+            <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Signing in…' : 'Sign In'}
             </Button>
           </div>
         </form>
       </section>
     </main>
-  );
+  )
 }

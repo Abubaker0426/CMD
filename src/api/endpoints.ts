@@ -19,7 +19,6 @@ export const API_ENDPOINTS = {
     CREATE: '/machinesdata/addmachine/cerate/machine',
     UPDATE: (id: string) => `/machinesdata/addmachine/addmachine/${id}`,
     DELETE: (id: string) => `/machinesdata/addmachine/del/addmachine/${id}`,
-    GET_BY_ID: `/machinesdata/addmachine/multipl/emachine`,// post API to get multiple ID's data
   },
 
   // Master Creation
@@ -32,7 +31,7 @@ export const API_ENDPOINTS = {
     },
     MACHINE_MAKE: {
       GET_ALL: '/machinesdata/data/makeall',
-      CREATE: '/machinesdata/data/make/cerate',  // Note: typo in "cerate" but using as given
+      CREATE: '/machinesdata/data/make/cerate', // Note: typo in "cerate" but using as given
       UPDATE: (id: string) => `/machinesdata/data/make/update/${id}`,
       DELETE: (id: string) => `/machinesdata/data/make/delete/${id}`,
     },
@@ -78,7 +77,7 @@ export const API_ENDPOINTS = {
       UPDATE: (id: string) => `/authentication/auths/users/${id}`,
       // DELETE: (id: string) => `/authentication/auths/users/${id}`,
       LOGOUT: '/authentication/auths/admin/logout-user',
-    }
+    },
   },
 
   // Breakdown
@@ -88,7 +87,7 @@ export const API_ENDPOINTS = {
     PENDING: '/breakdowndetials/breakdown/pending-tickets',
     NOT_ATTENDED: `/breakdowndetials/breakdown/not-attended-tickets`,
     TECHNICIANS: `/breakdowndetials/breakdown/user-device-tokens`,
-    ASSIGN_TICKET: `/breakdowndetials/breakdown/assign-ticket`, 
+    ASSIGN_TICKET: `/breakdowndetials/breakdown/assign-ticket`,
     APPROVE_REPLACEMENT: '',
   },
 
@@ -98,4 +97,4 @@ export const API_ENDPOINTS = {
     WEEKLY: '/tpm/tpmhistory/tpm/weekly',
     MONTHLY: '/tpm/tpmhistory/tpm/monthly',
   },
-} as const;
+} as const

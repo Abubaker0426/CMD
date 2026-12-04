@@ -1,3 +1,5 @@
+import { type TPMTaskEntry } from '../pages/tpm/types/tpm'
+
 export interface Task {
   id: string
   name: string
@@ -26,8 +28,8 @@ export interface TPMMachineDetailsModelProps {
   location: string
   lastScanTime: string
   scheduleType: 'Daily' | 'Weekly' | 'Monthly'
-  tasks: Task[]
-  trackLogs: TrackLog[]
+  tasks: Task[] | TPMTaskEntry[]
+  trackLogs: TrackLog[] | TPMTaskEntry[]
   batch?: string
   status: 'Pending' | 'Completed' | 'Overdue'
   remark?: string

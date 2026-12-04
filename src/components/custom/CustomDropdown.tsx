@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "../ui/select";
-import { DropdownOption, CustomDropdownProps } from '../../types/dropdown'
+import { useState, useEffect } from 'react'
+import { toast } from 'sonner'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select'
+import { type DropdownOption, type CustomDropdownProps } from '../../types/dropdown'
+import { getErrorMessage } from '../../utils/masterHelpers'
 
 export function CustomDropdown({
   value,
@@ -9,48 +11,62 @@ export function CustomDropdown({
   dummyOptions = [],
   useDummyData = true,
   fetchOptions,
-  placeholder = "Select option",
-  className = "",
-  triggerClassName = "",
+  placeholder = 'Select option',
+  className = '',
+  contentZIndex,
+  triggerClassName = '',
   loading: externalLoading = false,
-  disabled = false,           // ← destructure it
+  disabled = false, // ← destructure it
 }: CustomDropdownProps) {
-  const [options, setOptions] = useState<DropdownOption[]>(
-    useDummyData ? dummyOptions : propOptions
-  );
-  const [loading, setLoading] = useState(false);
+  const [fetchedOptions, setFetchedOptions] = useState<DropdownOption[]>([])
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (!useDummyData && fetchOptions) {
-      setLoading(true);
-      fetchOptions()
-        .then(data => setOptions(data))
-        .catch(error => console.error("Error fetching options:", error))
-        .finally(() => setLoading(false));
+      const run = async () => {
+        setLoading(true)
+        try {
+          const data = await fetchOptions()
+          setFetchedOptions(data)
+        } catch (error) {
+          console.error('Error fetching options:', error)
+          toast.error(getErrorMessage(error, 'Failed to load options'))
+        } finally {
+          setLoading(false)
+        }
+      }
+      void run()
     }
-  }, [useDummyData, fetchOptions]);
+  }, [useDummyData, fetchOptions])
 
-  useEffect(() => {
-    if (useDummyData) {
-      setOptions(dummyOptions);
-    }
-  }, [useDummyData, dummyOptions]);
+  // Derive options directly from props — no setState needed.
+  // useDummyData: use the caller-supplied dummyOptions array.
+  // Otherwise: use options fetched async, falling back to propOptions.
+  const options = useDummyData
+    ? dummyOptions
+    : fetchedOptions.length > 0
+      ? fetchedOptions
+      : propOptions
 
-  const isLoading = loading || externalLoading;
+  const isLoading = loading || externalLoading
 
   return (
     <Select
       value={value}
       onValueChange={onValueChange}
-      disabled={isLoading || disabled}   // ← use it here
+      disabled={isLoading || disabled} // ← use it here
     >
       <SelectTrigger
-        className={`border-gray-300 rounded ${triggerClassName} ${disabled ? 'bg-gray-50 text-gray-500 cursor-not-allowed opacity-70' : ''
-          }`}
+        className={`border-gray-300 rounded ${triggerClassName} ${
+          disabled ? 'bg-gray-50 text-gray-500 cursor-not-allowed opacity-70' : ''
+        }`}
       >
-        <SelectValue placeholder={isLoading ? "Loading..." : placeholder} />
+        <SelectValue placeholder={isLoading ? 'Loading...' : placeholder} />
       </SelectTrigger>
-      <SelectContent className={className}>
+      <SelectContent
+        className={className}
+        style={contentZIndex === undefined ? undefined : { zIndex: contentZIndex }}
+      >
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
@@ -58,5 +74,5 @@ export function CustomDropdown({
         ))}
       </SelectContent>
     </Select>
-  );
+  )
 }

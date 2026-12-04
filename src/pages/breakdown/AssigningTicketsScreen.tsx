@@ -3,13 +3,15 @@ import { usePendingTickets } from './hooks/usePendingTickets'
 import { useNotAttendedTickets } from './hooks/useNotAttendedTickets'
 import { useAssignTicket } from './hooks/useAssignTicket'
 // Temporary dummy data
-import { replacementTicketsData } from '../../constants/BreakdownData'
+import { replacementTicketsData } from './constants/BreakdownData'
+import { toast } from 'sonner'
 
 export default function AssigningTicketsScreen() {
   // Pending Tickets Hook
   const {
     tickets: pendingTickets,
     loading: pendingLoading,
+    error: pendingError,
     dropdownOptions: pendingDropdownOptions,
     selectedLocation: pendingSelectedLocation,
     selectedBatch: pendingSelectedBatch,
@@ -22,6 +24,7 @@ export default function AssigningTicketsScreen() {
   const {
     tickets: notAttendedTickets,
     loading: notAttendedLoading,
+    error: notAttendedError,
     dropdownOptions: notAttendedDropdownOptions,
     selectedLocation: notAttendedSelectedLocation,
     selectedBatch: notAttendedSelectedBatch,
@@ -33,6 +36,10 @@ export default function AssigningTicketsScreen() {
   // Replace data
   const replacementLoading = false
 
+  const handleApproveReplacement = async () => {
+    toast.info('Replacement approval is demo-only; no backend update was made.')
+  }
+
   // Assign Ticket
   const { assignTicket } = useAssignTicket({
     onSuccess: async () => {
@@ -40,7 +47,7 @@ export default function AssigningTicketsScreen() {
       await fetchNotAttendedTickets()
     },
   })
-  // pending 
+  // pending
   const handleAssignPending = async (ticketId: string, technicianId: string) => {
     await assignTicket({ ticketId, technicianId, assignmentType: 'pending' })
   }
@@ -55,29 +62,31 @@ export default function AssigningTicketsScreen() {
         // Pending
         pendingTickets={pendingTickets}
         pendingLoading={pendingLoading}
+        pendingError={pendingError}
         pendingDropdownOptions={pendingDropdownOptions}
         pendingSelectedLocation={pendingSelectedLocation}
         pendingSelectedBatch={pendingSelectedBatch}
         onPendingLocationChange={setPendingSelectedLocation}
         onPendingBatchChange={setPendingSelectedBatch}
-
         // Not Attended
         notAttendedTickets={notAttendedTickets}
         notAttendedLoading={notAttendedLoading}
+        notAttendedError={notAttendedError}
         notAttendedDropdownOptions={notAttendedDropdownOptions}
         notAttendedSelectedLocation={notAttendedSelectedLocation}
         notAttendedSelectedBatch={notAttendedSelectedBatch}
         onNotAttendedLocationChange={setNotAttendedSelectedLocation}
         onNotAttendedBatchChange={setNotAttendedSelectedBatch}
-
         // Replacement
         replacementTickets={replacementTicketsData}
         replacementLoading={replacementLoading}
-
         // Actions
         onAssignPending={handleAssignPending}
         onAssignNotAttended={handleAssignNotAttended}
-        onApproveReplacement={handleAssignPending}
+        onApproveReplacement={handleApproveReplacement}
+        //  reload actions
+        onReloadPending={fetchPendingTickets}
+        onReloadNotAttended={fetchNotAttendedTickets}
       />
     </div>
   )

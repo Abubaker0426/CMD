@@ -1,6 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
+import { toast } from 'sonner'
 import { getRaisedTicketsAPI } from '../../../api/ApiServices'
-import { RaisedTicket } from '../../../types/raisedTicket'
+import { getApiList, toApiNumber } from '../../../api/apiTypes'
+import { type RaisedTicket } from '../types/raisedTicket'
+import { getErrorMessage } from '../../../utils/masterHelpers'
 
 export interface RaisedTicketDropdownOptions {
   locations: string[]
@@ -28,46 +31,34 @@ export const useRaisedTickets = () => {
         setError(null)
 
         const response = await getRaisedTicketsAPI()
-        console.log('API Response:', response.data)
 
-        let apiData = []
-        if (response.data?.data && Array.isArray(response.data.data)) {
-          apiData = response.data.data
-        } else if (Array.isArray(response.data)) {
-          apiData = response.data
-        } else {
-          console.warn('Unexpected API response format:', response.data)
-          apiData = []
-        }
+        const apiData = getApiList(response.data)
 
-        // Transform API data to match RaisedTicket type
-        const transformedData: RaisedTicket[] = apiData.map((item: any) => ({
-          ticket_id:          item.ticket_id,
-          ticket_no:          item.ticket_no          || '',
-          raised_by_id:       item.raised_by_id,
-          raised_by_name:     item.raised_by_name     || '',
-          machine_code:       item.machine_code       || '',
-          machine_name:       item.machine_name       || '',
-          location:           item.location           || '',
-          ticket_raised_time: item.ticket_raised_time || '',
-          batch_id:            item.batchid           || '',
+        const transformedData: RaisedTicket[] = apiData.map((item) => ({
+          ticket_id: toApiNumber(item.ticket_id),
+          ticket_no: item.ticket_no ?? '',
+          raised_by_id: toApiNumber(item.raised_by_id),
+          raised_by_name: item.raised_by_name ?? '',
+          machine_code: item.machine_code ?? '',
+          machine_name: item.machine_name ?? '',
+          location: item.location ?? '',
+          ticket_raised_time: item.ticket_raised_time ?? '',
+          batch_id: item.batchid ?? '',
         }))
 
         // ✅ Extract unique values for dropdowns from API data
-        const unique = (arr: string[]) =>
-          ['All', ...Array.from(new Set(arr.filter(Boolean)))]
+        const unique = (arr: string[]) => ['All', ...Array.from(new Set(arr.filter(Boolean)))]
 
         setDropdownOptions({
-          locations: unique(apiData.map((i: any) => i.location)),
-          batches:   unique(apiData.map((i: any) => i.batchid)),
+          locations: unique(apiData.map((item) => item.location ?? '')),
+          batches: unique(apiData.map((item) => item.batchid ?? '')),
         })
 
-        console.log('Transformed tickets:', transformedData)
         setTickets(transformedData)
-
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Failed to fetch raised tickets:', err)
-        setError(err.message || 'Failed to fetch tickets')
+        setError(err instanceof Error ? err.message : 'Failed to fetch tickets')
+        toast.error(getErrorMessage(err, 'Failed to fetch raised tickets'))
         setTickets([])
       } finally {
         setLoading(false)
@@ -81,7 +72,7 @@ export const useRaisedTickets = () => {
   const filteredTickets = useMemo(() => {
     return tickets.filter((t) => {
       if (selectedLocation !== 'All' && t.location !== selectedLocation) return false
-      if (selectedBatch    !== 'All' && t.batch_id !== selectedBatch)    return false
+      if (selectedBatch !== 'All' && t.batch_id !== selectedBatch) return false
       return true
     })
   }, [tickets, selectedLocation, selectedBatch])

@@ -2,7 +2,7 @@ import { User, X } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTechnicians } from '../../../../pages/breakdown/hooks/useTechnicians'
-import { AssignTechnicianFromListModalProps } from '../../../../types/assignTechnician'
+import { type AssignTechnicianFromListModalProps } from '../../../../pages/breakdown/types/assignTechnician'
 import { CustomDropdown } from '../../../custom/CustomDropdown'
 import { FieldError } from '../../../ui/FieldError'
 import { validateFields, required, isPhoneNumber } from '../../../../utils/formValidation'
@@ -27,7 +27,11 @@ export function AssignTechnicianFromListModal({
     company: '',
     issueSolved: '',
   })
-  const [outsideErrors, setOutsideErrors] = useState<{ name?: string; contact?: string; company?: string }>({})
+  const [outsideErrors, setOutsideErrors] = useState<{
+    name?: string
+    contact?: string
+    company?: string
+  }>({})
   const [factoryError, setFactoryError] = useState<string | null>(null)
   const { technicians, loading, error } = useTechnicians(isOpen)
 
@@ -61,7 +65,9 @@ export function AssignTechnicianFromListModal({
         required('Contact is required'),
         isPhoneNumber(),
       ])
-      const companyError = validateFields(outsideMechanic.company, [required('Company is required')])
+      const companyError = validateFields(outsideMechanic.company, [
+        required('Company is required'),
+      ])
       const errors: typeof outsideErrors = {}
       if (nameError) errors.name = nameError
       if (contactError) errors.contact = contactError
@@ -102,9 +108,7 @@ export function AssignTechnicianFromListModal({
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
           <div>
-            <label className="mb-2 block text-sm text-gray-700">
-              Mechanic type
-            </label>
+            <label className="mb-2 block text-sm text-gray-700">Mechanic type</label>
             <CustomDropdown
               value={mechanicType}
               onValueChange={handleMechanicTypeChange}
@@ -123,13 +127,11 @@ export function AssignTechnicianFromListModal({
                   <span className="ml-2">Loading factory mechanics...</span>
                 </div>
               ) : error ? (
-                <p className="text-sm text-red-600">
-                  Could not load factory mechanics: {error}
-                </p>
+                <p className="text-sm text-red-600">Could not load factory mechanics: {error}</p>
               ) : technicians.length === 0 ? (
                 <p className="text-sm text-gray-500">No factory mechanics found.</p>
               ) : (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-2">
                   {technicians.map((technician) => {
                     const technicianId = String(technician.user_id)
                     const isSelected = selectedTechnicianId === technicianId
@@ -152,9 +154,7 @@ export function AssignTechnicianFromListModal({
                           <User className="h-5 w-5 text-blue-600" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-gray-900">
-                            {technician.name}
-                          </span>
+                          <span className="block truncate text-gray-900">{technician.name}</span>
                           <span className="block text-sm text-gray-500">
                             ID: {technician.user_id}
                           </span>
@@ -182,7 +182,8 @@ export function AssignTechnicianFromListModal({
                   value={outsideMechanic.name}
                   onChange={(event) => {
                     setOutsideMechanic((current) => ({ ...current, name: event.target.value }))
-                    if (outsideErrors.name) setOutsideErrors((prev) => ({ ...prev, name: undefined }))
+                    if (outsideErrors.name)
+                      setOutsideErrors((prev) => ({ ...prev, name: undefined }))
                   }}
                   aria-invalid={Boolean(outsideErrors.name)}
                   className={`w-full rounded-md border px-3 py-2 ${outsideErrors.name ? 'border-red-400' : 'border-gray-300'}`}
@@ -191,7 +192,10 @@ export function AssignTechnicianFromListModal({
                 <FieldError message={outsideErrors.name} />
               </div>
               <div>
-                <label htmlFor="outside-mechanic-contact" className="mb-1 block text-sm text-gray-700">
+                <label
+                  htmlFor="outside-mechanic-contact"
+                  className="mb-1 block text-sm text-gray-700"
+                >
                   Contact number
                 </label>
                 <input
@@ -200,7 +204,8 @@ export function AssignTechnicianFromListModal({
                   value={outsideMechanic.contact}
                   onChange={(event) => {
                     setOutsideMechanic((current) => ({ ...current, contact: event.target.value }))
-                    if (outsideErrors.contact) setOutsideErrors((prev) => ({ ...prev, contact: undefined }))
+                    if (outsideErrors.contact)
+                      setOutsideErrors((prev) => ({ ...prev, contact: undefined }))
                   }}
                   aria-invalid={Boolean(outsideErrors.contact)}
                   className={`w-full rounded-md border px-3 py-2 ${outsideErrors.contact ? 'border-red-400' : 'border-gray-300'}`}
@@ -209,7 +214,10 @@ export function AssignTechnicianFromListModal({
                 <FieldError message={outsideErrors.contact} />
               </div>
               <div>
-                <label htmlFor="outside-mechanic-company" className="mb-1 block text-sm text-gray-700">
+                <label
+                  htmlFor="outside-mechanic-company"
+                  className="mb-1 block text-sm text-gray-700"
+                >
                   Company
                 </label>
                 <input
@@ -217,7 +225,8 @@ export function AssignTechnicianFromListModal({
                   value={outsideMechanic.company}
                   onChange={(event) => {
                     setOutsideMechanic((current) => ({ ...current, company: event.target.value }))
-                    if (outsideErrors.company) setOutsideErrors((prev) => ({ ...prev, company: undefined }))
+                    if (outsideErrors.company)
+                      setOutsideErrors((prev) => ({ ...prev, company: undefined }))
                   }}
                   aria-invalid={Boolean(outsideErrors.company)}
                   className={`w-full rounded-md border px-3 py-2 ${outsideErrors.company ? 'border-red-400' : 'border-gray-300'}`}
@@ -226,14 +235,20 @@ export function AssignTechnicianFromListModal({
                 <FieldError message={outsideErrors.company} />
               </div>
               <div>
-                <label htmlFor="outside-mechanic-issue" className="mb-1 block text-sm text-gray-700">
+                <label
+                  htmlFor="outside-mechanic-issue"
+                  className="mb-1 block text-sm text-gray-700"
+                >
                   Issue solved
                 </label>
                 <textarea
                   id="outside-mechanic-issue"
                   value={outsideMechanic.issueSolved}
                   onChange={(event) =>
-                    setOutsideMechanic((current) => ({ ...current, issueSolved: event.target.value }))
+                    setOutsideMechanic((current) => ({
+                      ...current,
+                      issueSolved: event.target.value,
+                    }))
                   }
                   className="w-full rounded-md border border-gray-300 px-3 py-2"
                   placeholder="Describe the issue solved"
@@ -241,8 +256,8 @@ export function AssignTechnicianFromListModal({
                 />
               </div>
               <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-                Outside mechanic details are form-only for now. The current
-                assignment API accepts registered factory mechanic IDs.
+                Outside mechanic details are form-only for now. The current assignment API accepts
+                registered factory mechanic IDs.
               </p>
             </div>
           )}

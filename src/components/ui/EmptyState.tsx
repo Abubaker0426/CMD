@@ -19,13 +19,9 @@ interface EmptyStateProps {
 export function EmptyState({ icon, message, description }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-12 gap-2">
-      <div className="text-gray-300">
-        {icon ?? <Inbox className="w-10 h-10" />}
-      </div>
+      <div className="text-gray-300">{icon ?? <Inbox className="w-10 h-10" />}</div>
       <p className="text-gray-500 text-sm">{message}</p>
-      {description && (
-        <p className="text-gray-400 text-xs mt-1">{description}</p>
-      )}
+      {description && <p className="text-gray-400 text-xs mt-1">{description}</p>}
     </div>
   )
 }

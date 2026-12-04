@@ -1,61 +1,47 @@
 import { useState } from 'react'
-import { Button } from '../../../ui/button'
-import CustomTable, { ColumnDef } from '../../../custom/CustomTable'
+import CustomTable from '../../../custom/CustomTable'
 import { ReplacePartModal } from '../modals/ReplaceMachineModal'
-import { ReplacementTicket, ReplacementTicketsTableProps } from '../../../../types/replacementTicket'
+import {
+  type ReplacementTicket,
+  type ReplacementTicketsTableProps,
+} from '../../../../pages/breakdown/types/replacementTicket'
 import { EmptyState } from '../../../ui/EmptyState'
+import { getReplacementColumns } from './BreakdownColums'
 
-
-export function ReplacementTicketsTable({ tickets, onApprove, loading = false }: ReplacementTicketsTableProps) {
+export function ReplacementTicketsTable({
+  tickets,
+  onApprove,
+  loading = false,
+}: ReplacementTicketsTableProps) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedTicket, setSelectedTicket] = useState<ReplacementTicket | null>(null)
   const [approving, setApproving] = useState(false)
 
-  const handleApproveClick = (ticket: ReplacementTicket) => {
+  const handleApproveClick = (ticketId: string) => {
+    const ticket = tickets.find((item) => item.ticketId === ticketId)
+    if (!ticket) return
     setSelectedTicket(ticket)
     setIsModalOpen(true)
   }
 
   const handleConfirmReplacement = async (replacementMachineId: string) => {
-    if (selectedTicket) {
-      setApproving(true)
+    if (!selectedTicket) return
+
+    setApproving(true)
+    try {
       await onApprove(selectedTicket.ticketId, replacementMachineId)
-      setApproving(false)
       setIsModalOpen(false)
       setSelectedTicket(null)
+    } finally {
+      setApproving(false)
     }
   }
 
-  const columns: ColumnDef[] = [
-    { key: 'sno', header: 'S.No', type: 'text' },
-    { key: 'ticketId', header: 'Machine ID', type: 'text' },
-    { key: 'machine', header: 'Machine Name', type: 'text' },
-    { key: 'requestedBy', header: 'Requested By', type: 'text' },
-    { key: 'partrequested', header: 'Part Requested', type: 'text' },
-    { key: 'partCount', header: 'Part Count', type: 'text' },
-    // { key: 'approvedBy', header: 'Approved By', type: 'text' },
-    { key: 'location', header: 'Location', type: 'text' },
-    { key: 'batch', header: 'Batch', type: 'text' },
-    // { key: 'condition', header: 'Condition', type: 'text' },
-
-    { key: 'status', header: 'status', type: 'text' },
-
-    { key: 'date', header: 'date', type: 'text' },
-    {
-      key: 'action',
-      header: 'Action',
-      type: 'text',
-      render: (_, row) => (
-        <Button
-          onClick={() => handleApproveClick(row)}
-          className="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded text-sm"
-          disabled={approving}
-        >
-          {approving && selectedTicket?.ticketId === row.ticketId ? 'Approving...' : 'Approve'}
-        </Button>
-      ),
-    },
-  ]
+  const columns = getReplacementColumns(
+    handleApproveClick,
+    approving,
+    selectedTicket?.ticketId ?? null
+  )
 
   if (tickets.length === 0 && !loading) {
     return <EmptyState message="No replacement requests." />

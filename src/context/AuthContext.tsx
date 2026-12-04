@@ -1,55 +1,74 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react'
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 
-interface User {
+export interface AuthUser {
   id: number
   role: string
   username: string
 }
 
-interface AuthContextType {
+interface AuthContextValue {
+  user: AuthUser | null
   isAuthenticated: boolean
-  user: User | null
-  login: (user: User) => void
+  login: (user: AuthUser) => void
   logout: () => void
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+const USER_KEY = 'user'
+const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
-export const useAuth = () => {
-  const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth must be used within AuthProvider')
-  return context
+function isAuthUser(value: unknown): value is AuthUser {
+  if (typeof value !== 'object' || value === null) return false
+  if (!('id' in value) || !('username' in value) || !('role' in value)) return false
+
+  return (
+    typeof value.id === 'number' &&
+    typeof value.username === 'string' &&
+    value.username.length > 0 &&
+    typeof value.role === 'string' &&
+    value.role.length > 0
+  )
 }
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null)
-
-  useEffect(() => {
-    const storedUser = localStorage.getItem('user')
-    if (storedUser) {
-      setUser(JSON.parse(storedUser))
+function readStoredUser(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    if (!isAuthUser(parsed)) {
+      localStorage.removeItem(USER_KEY)
+      return null
     }
-  }, [])
+    return parsed
+  } catch {
+    localStorage.removeItem(USER_KEY)
+    return null
+  }
+}
 
-  const login = (userData: User) => {
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(() => readStoredUser())
+
+  const login = (userData: AuthUser) => {
+    localStorage.setItem(USER_KEY, JSON.stringify(userData))
     setUser(userData)
   }
 
   const logout = () => {
-    localStorage.clear()
+    // Clear only this application's authentication keys.
+    localStorage.removeItem('accessToken')
+    localStorage.removeItem('refreshToken')
+    localStorage.removeItem(USER_KEY)
     setUser(null)
   }
 
-  return (
-    <AuthContext.Provider
-      value={{
-        isAuthenticated: !!user,
-        user,
-        login,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  )
+  const value = useMemo(() => ({ user, isAuthenticated: Boolean(user), login, logout }), [user])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth must be used within AuthProvider')
+  return context
 }
